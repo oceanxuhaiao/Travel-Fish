@@ -6,8 +6,8 @@ import type {Journey,SeriesRef,StoryPlan} from './journey-types.ts';
 import {SCENES,chooseScene,freezeScene,type Scene,type Destination,type SceneSnapshot,type VisualVariation} from './scenes.ts';
 export {SCENES,type Scene} from './scenes.ts';
 export type Status = 'traveling' | 'awaiting_service' | 'generating' | 'failed' | 'cancelled' | 'completed';
-export interface StoryFailureCandidate {candidateId:string;outcome:'blocked'|'degraded'|'accepted';code?:string;summary?:string;reasons?:string[];similarity?:number;similarJourneyId?:string;}
-export interface TripFailure {kind:string;stage?:string;message:string;at:number;details?:{code?:string;candidates?:StoryFailureCandidate[]};}
+export interface StoryFailureCandidate {candidateId:string;outcome:'blocked'|'degraded'|'accepted';code?:string;summary?:string;reasons?:string[];similarity?:number;similarJourneyId?:string;checkpoint?:string;}
+export interface TripFailure {kind:string;stage?:string;message:string;at:number;details?:{code?:string;batch?:number;candidates?:StoryFailureCandidate[]};}
 export interface Trip { plannerVersion?:'staged-v2'|'staged-v3';id: string; scene: Scene; series?:SeriesRef;mode?:'short';shortPlan?:StoryPlan;storyReady?:boolean;storyRevision?:number;regenerateStory?:boolean;contentId?:string;prepareDuringTravel?:boolean; sceneSnapshot?: SceneSnapshot; startedAt: number; dueAt: number; status: Status; error?: string; failure?:TripFailure; completedAt?: number; phase?: string; generation?: Record<string,unknown>; /** One free pass that may only re-read saved work; it never opens a network call. */
  localRetry?:boolean; /** Grant reserved for the current attempt, used to tell an interrupted reservation from a spent one. */
  grantRef?:string; }

@@ -1,6 +1,6 @@
 $ tsx scripts/extension-check.ts 'E:\项目\桌面宠物\扩展\长时间异步任务\.cortina-reference\state\packages\cortico-world-postcard'
 Directory: E:\项目\桌面宠物\扩展\长时间异步任务\.cortina-reference\state\packages\cortico-world-postcard
-Package:   cortico-world-postcard@0.8.15-issue7.2
+Package:   cortico-world-postcard@0.8.15-issue7.2.1
 Contracts: world v6 / provider v6 / bot v7
 
   ✓ manifest: kind=world, api=6
@@ -9,7 +9,7 @@ Contracts: world v6 / provider v6 / bot v7
     The World id must be unique in the deployment; an id that matches a built-in or another extension does not load.
   ✓ Browser bundle: dist/webui.js
     WebUI page id: world:postcard
-    Published URL: /assets/extensions/cortico-world-postcard/0.8.15-issue7.2/webui.js
+    Published URL: /assets/extensions/cortico-world-postcard/0.8.15-issue7.2.1/webui.js
   ✓ Browser style: dist/webui.css
 
 Construction check (temporary deployment, default config, no secrets, start() not called):
@@ -45,7 +45,7 @@ Tags (vocabulary: https://github.com/Pal-AI-Lab/cortico-extensions/blob/main/TAG
 
 Before publishing:
   Tags: game, creative, companion, memory, requires-key, experimental, high-cost, internal-state
-  ✓ CHANGELOG.md has a "## 0.8.15-issue7.2" section.
+  ✓ CHANGELOG.md has a "## 0.8.15-issue7.2.1" section.
   ✓ os: ["win32"]
   ✓ cortico.describe: describe.json
   Requests to the maintainers are issues in https://github.com/Pal-AI-Lab/cortico-extensions:

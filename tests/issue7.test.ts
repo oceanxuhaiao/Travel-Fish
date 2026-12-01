@@ -18,8 +18,10 @@ let service:TravelService|undefined;
 afterEach(async()=>{await service?.close();service=undefined;});
 
 function reviewFor(plan:any,history:string[],materials:any[],decision='accept',ruleIssues:string[]=[],present=false){
- const incompatibleConditions=materials.flatMap(material=>(material.incompatibleConditions??[]).map((condition:string)=>({motifId:material.id,condition,present,evidence:present?'受控测试中明确出现':'受控测试核对全部节点未出现'})));
- const prerequisites=materials.flatMap(material=>(material.applicability?.prerequisites??[]).map((prerequisite:string)=>({motifId:material.id,prerequisite,status:'satisfied',nodeIndex:1,evidence:plan.nodes[0].event,reason:'受控评审确认该节点证据直接支持前提'})));
+ const fields=['role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat'];
+ const prerequisites=(plan.grounding??[]).flatMap((grounding:any)=>{const material=materials.find((item:any)=>item.id===grounding.motifId);return (material?.applicability?.prerequisites??[]).map((prerequisite:string)=>({motifId:material.id,nodeIndex:grounding.nodeIndex,prerequisite,status:'satisfied',evidence:grounding.prerequisiteEvidence?.find((proof:any)=>proof.prerequisite===prerequisite)?.evidence??plan.nodes[grounding.nodeIndex-1].event,reason:'受控评审确认当前节点证据支持前提'}));});
+ const used=[...new Set(plan.grounding?.map((item:any)=>item.motifId)??[])];
+ const incompatibleConditions=used.flatMap((motifId:any)=>{const material=materials.find((item:any)=>item.id===motifId);return (material?.incompatibleConditions??[]).flatMap((condition:string)=>plan.nodes.map((node:any,index:number)=>({motifId:material.id,condition,nodeIndex:index+1,status:present?'present':'absent',...(present?{evidence:node.event}:{}),checkedFields:fields.filter(field=>field==='emotionalBeat'?node.emotionalBeat:field==='visualBeat'?node.visualBeat:true),reason:present?'当前节点明确出现':'逐字段核对未出现'})));});
  return {candidateId:plan.id,candidateVersion:plan.version,historyIds:history,ruleIssues,decision,
   applicabilityReview:{issues:present?['受控测试禁用条件出现']:[],prerequisites,incompatibleConditions},
   ratings:dimensions.map(dimension=>({dimension,score:dimension==='novelty'&&!history.length?null:2,reason:'离线受控评分'}))};
@@ -69,12 +71,12 @@ it('v3逐项要求素材前提的节点原文证据，并可逐项检查禁用�
  expect(()=>validateMaterialApplicability(missing,[material],3)).toThrow('没有在本节点材料映射中给出证据');
  const invented=structuredClone(plan);invented.grounding![0].prerequisiteEvidence![0].evidence='故事里没有写过的遮雨棚';
  expect(()=>validateMaterialApplicability(invented,[material],3)).toThrow('不能由模型自行概括或补造');
- const review={reviews:[{candidateId:plan.id,applicabilityReview:{issues:[],prerequisites:material.applicability.prerequisites.map((prerequisite:string)=>({motifId:material.id,prerequisite,status:'satisfied',nodeIndex:1,evidence:plan.nodes[0].event,reason:'受控评审确认证据支持前提'})),incompatibleConditions:[{motifId:material.id,condition:material.incompatibleConditions[0],present:false,evidence:'三个节点均未出现雷暴或暴雨预警'}]}}]};
+ const review={reviews:[reviewFor(plan,[],[material],'accept',[],false)]};
  expect(validateReviewApplicability(review,plan,[material])).toEqual([]);
- review.reviews[0].applicabilityReview.incompatibleConditions[0].present=true;
- expect(validateReviewApplicability(review,plan,[material])[0]).toContain('INCOMPATIBLE_CONDITION_PRESENT');
+ const presentReview={reviews:[reviewFor(plan,[],[material],'accept',[],true)]};
+ expect(validateReviewApplicability(presentReview,plan,[material])[0]).toContain('INCOMPATIBLE_CONDITION_PRESENT');
  const omitted=structuredClone(review);omitted.reviews[0].applicabilityReview.incompatibleConditions=[];
- expect(()=>validateReviewApplicability(omitted,plan,[material])).toThrow('没有被核对');
+ expect(()=>validateReviewApplicability(omitted,plan,[material])).toThrow('节点级禁用条件核查不完整');
 });
 
 it('旧staged-v2旅程复用已保存候选时也按新规则降级，不再被0.8相似度死锁',async()=>{

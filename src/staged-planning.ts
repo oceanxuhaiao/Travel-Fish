@@ -4,7 +4,7 @@ import {objectContract,OutputValidationError,type OutputContract} from './model-
 import {PipelineError} from './generation.ts';
 import {MATERIAL_GUIDANCE} from './materials.ts';
 import type {DeliveryTier,HistorySignature} from './delivery-tier.ts';
-import {directionHash as computeDirectionHash,nodeFingerprintHash,type PreviousBatchSummary} from './story-failure.ts';
+import {ReviewOutputInvalidError,directionHash as computeDirectionHash,nodeFingerprintHash,type PreviousBatchSummary} from './story-failure.ts';
 
 type History=HistorySignature[];
 interface Direction {id:string;motive:string;chain:string[];motifIds:string[];development:string;ending:string;}
@@ -18,7 +18,8 @@ export interface StagedPlanningOptions {
  reviewValid:(review:any,plan:StoryPlan,history:History)=>void;
  reviewApplicability?:(review:any,plan:StoryPlan,materials:any[])=>string[];
  /** Clean accept or a score/repetition-only degradation; null means the candidate stays rejected. */
- accepted:(review:any,plan:StoryPlan,history:History,blockedReasons:string[]|undefined,context:{direction:Direction})=>DeliveryTier|null;
+ accepted:(review:any,plan:StoryPlan,history:History,blockedReasons:string[]|undefined,context:{direction:Direction;reviewLabel:string})=>DeliveryTier|null;
+ onRejected?:(plan:StoryPlan,direction:Direction,code:string,stage:string)=>void;
  onAccepted?:(plan:StoryPlan,tier:DeliveryTier)=>void;
 }
 const text=(v:unknown,max:number)=>typeof v==='string'&&!!v.trim()&&v.length<=max;
@@ -98,15 +99,26 @@ export async function stagedPlanning(o:StagedPlanningOptions):Promise<StoryPlan>
    if(previousNodeHashes.has(nodeFingerprintHash(v.plan)))throw new OutputValidationError('plan.nodes','与上一批被拒候选不同的节点链','DUPLICATE_PREVIOUS_BATCH：新批次不能重放上一批被拒故事');
   });
   o.phase('story_expand');
-  const applicabilityInstruction=v3?'每个grounding项还必须带prerequisiteEvidence:[]，逐字复制该motif的applicability.prerequisites；每项写{prerequisite,nodeIndex,evidence}，evidence必须是所指向节点event/action/payoff/emotionalBeat等文字中的逐字片段。没有前提时用[]。不得为满足字段补造天气、设施或动作。':'' ;
+  const applicabilityInstruction=v3?'每个grounding项还必须带prerequisiteEvidence:[]，逐字复制该motif的applicability.prerequisites；每项写{prerequisite,nodeIndex,evidence}，nodeIndex必须等于当前grounding.nodeIndex，evidence必须是该节点event/action/payoff/emotionalBeat等文字中的逐字片段。没有前提时用[]。不得为满足字段补造天气、设施或动作，也不得借用其他节点证据。':'' ;
   const {plan}=await request(stage('expand-'+(index+1)),'只展开所选direction，返回{plan:一个完整方案}。id必须复制direction.id。严格遵守schema，节点数为'+o.nodeCount+'，signature受控词表不可自造；dependencies必须引用前序节点carryover。grounding必须是数组且正好'+o.nodeCount+'项（短途1项；即使只有一项也写成grounding:[{...}]，不能把单个对象直接作为grounding），nodeIndex逐项对应。保留具体动机、事件行动结果、emotionalBeat、visualBeat与grounding，明确来源和原创边界。不得写其他候选、评分或自选结论。'+MATERIAL_GUIDANCE+applicabilityInstruction,
    {direction,nodeCount:o.nodeCount,...(v3?{batch,version}:{}),materials:selected,history:modelHistory,previousBatch:o.previousBatch??null,schema:{type:'object',required:['plan'],properties:{plan:{$ref:'#/$defs/candidate'}},$defs:o.schema.$defs}},contract) as {plan:StoryPlan};
   o.phase('story_review');
-  const applicabilityReviewInstruction=v3?'另在评审项中返回applicabilityReview:{issues:字符串数组,prerequisites:[{motifId,prerequisite,status:satisfied|unsatisfied|uncertain,nodeIndex,evidence,reason}],incompatibleConditions:[{motifId,condition,present,evidence}]}。逐字复制所选素材的全部applicability.prerequisites和incompatibleConditions，每项只出现一次。prerequisites.evidence必须是所指向节点中的逐字片段，reason必须说明该证据为何直接支持或无法支持前提；不能把候选自述、来源描述或其他节点文字当作证明，不能确认必须写uncertain。逐项独立核对prerequisiteEvidence是否真的满足前提。unsatisfied、uncertain、issues非空或present=true均构成阻断。':'' ;
-  const review=await request(stage('review-'+(index+1)),'独立完整七维评审，核对来源真实处境/行动/结果与适用前提、明确原创边界、节点连续性和历史差异。每个候选返回{candidateId,candidateVersion,historyIds,ruleIssues:字符串数组,decision:accept|revise|reject|pending,ratings:[{dimension,score,reason}],...(v3?{applicabilityReview:{} }:{})}，包在{reviews:数组}中。七维detail/agency/connection/standalone_payoff/visual/novelty/naturalness，score为0到3，2为具体自然可用；无历史novelty.score=null。有规则问题或任何适用维度低于2不得accept。historyIds逐字复制history的全部id，candidateId/candidateVersion逐字复制plan。平静观景无需强加人物互动；不得为过审虚构来源感受或经历。'+applicabilityReviewInstruction,
-   {direction,plans:[plan],...(v3?{batch,version}:{}),materials:selected,history:modelHistory,previousBatch:o.previousBatch??null},objectContract('story-review-seven-dimensions-'+version,v=>o.reviewValid(v,plan,o.history)));
+  const applicabilityReviewInstruction=v3?'另在评审项中返回applicabilityReview:{issues:字符串数组,prerequisites:[{motifId,nodeIndex,prerequisite,status:satisfied|unsatisfied|uncertain,evidence,reason}],incompatibleConditions:[{motifId,condition,nodeIndex,status:present|absent|uncertain,evidence?,checkedFields:字符串数组,reason}]}。prerequisites按“节点×素材×前提”逐项：每个grounding实际使用该素材的节点，列出该素材全部前提，每组合只出现一次；evidence必须是该节点中的逐字片段，不能借用其他节点、候选自述或来源描述。incompatibleConditions按“素材×禁用条件×全部故事节点”形成完整矩阵：每个组合只出现一次，checkedFields必须覆盖该节点实际全部叙事字段。present必须有该节点逐字证据；absent必须说明已检查字段和理由；uncertain必须说明无法确认。unsatisfied、uncertain、issues非空、任一present均构成阻断；结构缺项或重复交由输出契约拒绝。':'' ;
+  const reviewLabel=stage('review-'+(index+1));
+  const reviewContract=objectContract('story-review-seven-dimensions-'+version,v=>{
+   o.reviewValid(v,plan,o.history);
+   if(v3)o.reviewApplicability?.(v,plan,selected);
+  });
+  let review:any;
+  try{
+   review=await request(reviewLabel,'独立完整七维评审，核对来源真实处境/行动/结果与适用前提、明确原创边界、节点连续性和历史差异。每个候选返回{candidateId,candidateVersion,historyIds,ruleIssues:字符串数组,decision:accept|revise|reject|pending,ratings:[{dimension,score,reason}],...(v3?{applicabilityReview:{} }:{})}，包在{reviews:数组}中。七维detail/agency/connection/standalone_payoff/visual/novelty/naturalness，score为0到3，2为具体自然可用；无历史novelty.score=null。有规则问题或任何适用维度低于2不得accept。historyIds逐字复制history的全部id，candidateId/candidateVersion逐字复制plan。平静观景无需强加人物互动；不得为过审虚构来源感受或经历。'+applicabilityReviewInstruction,
+    {direction,plans:[plan],...(v3?{batch,version}:{}),materials:selected,history:modelHistory,previousBatch:o.previousBatch??null},reviewContract);
+  }catch(error){
+   if(error instanceof ReviewOutputInvalidError){o.onRejected?.(plan,direction,'REVIEW_OUTPUT_INVALID',reviewLabel);continue;}
+   throw error;
+  }
   const blockedReasons=v3?o.reviewApplicability?.(review,plan,selected)??[]:[];
-  const tier=o.accepted(review,plan,o.history,blockedReasons,{direction});
+  const tier=o.accepted(review,plan,o.history,blockedReasons,{direction,reviewLabel});
   if(tier){o.onAccepted?.(plan,tier);return plan;}
  }
  throw new PipelineError('首选与备用故事未通过完整评审；进度已保存，尚未生图，不会自动增加候选','story_blocked','story_review');

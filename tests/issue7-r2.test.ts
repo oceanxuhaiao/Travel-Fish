@@ -37,30 +37,38 @@ function weatherPlan(){
   ...grounding,
   motifId:'d2-life-weather',
   prerequisiteEvidence:[
-   {prerequisite:'确有安全有顶的公共避雨处',nodeIndex:1,evidence:'有顶的公共候车亭'},
-   {prerequisite:'仅普通短时小雨的角色适配',nodeIndex:1,evidence:'普通短时小雨'},
+   {prerequisite:'确有安全有顶的公共避雨处',nodeIndex:index+1,evidence:index===0?'有顶的公共候车亭':plan.nodes[index].event},
+   {prerequisite:'仅普通短时小雨的角色适配',nodeIndex:index+1,evidence:index===0?'普通短时小雨':plan.nodes[index].event},
   ],
-  ...(index===0?{}:{}),
  }));
  return plan;
 }
 function reviewFor(plan:any,materials:any[],statuses:string[]=['satisfied','satisfied'],present=false):any{
+ const fields=['role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat'].filter(field=>field==='emotionalBeat'?plan.nodes[0].emotionalBeat:field==='visualBeat'?plan.nodes[0].visualBeat:true);
+ const used=[...new Set(plan.grounding?.map((item:any)=>item.motifId)??[])];
  return {reviews:[{
   candidateId:plan.id,candidateVersion:plan.version,historyIds:[],ruleIssues:[],
   decision:'accept',
   ratings:dimensionNames.map(dimension=>({dimension,score:dimension==='novelty'?null:3,reason:'R2 受控评分'})),
   applicabilityReview:{
    issues:[],
-   prerequisites:materials.flatMap((item:any)=>(item.applicability?.prerequisites??[]).map((prerequisite:string,index:number)=>{
-    const grounding=plan.grounding?.find((value:any)=>value.motifId===item.id),proof=grounding?.prerequisiteEvidence?.find((value:any)=>value.prerequisite===prerequisite);
-    return {
-    motifId:item.id,prerequisite,status:statuses[index]??'uncertain',nodeIndex:proof?.nodeIndex??1,
-    evidence:proof?.evidence??plan.nodes[0].event,
-    reason:'受控独立语义评审：证据与前提直接对应，或明确说明无法确认',
-   };})),
-   incompatibleConditions:materials.flatMap((item:any)=>(item.incompatibleConditions??[]).map((condition:string)=>({
-    motifId:item.id,condition,present,evidence:present?'故事明确写到雷暴预警':'逐节点核对未出现禁用条件',
-   }))),
+   prerequisites:(plan.grounding??[]).flatMap((grounding:any)=>{
+    const item=materials.find((value:any)=>value.id===grounding.motifId);
+    return (item?.applicability?.prerequisites??[]).map((prerequisite:string,index:number)=>{
+     const proof=grounding.prerequisiteEvidence?.find((value:any)=>value.prerequisite===prerequisite);
+     return {
+      motifId:item.id,prerequisite,status:statuses[index]??'uncertain',nodeIndex:grounding.nodeIndex,
+      evidence:proof?.evidence??plan.nodes[grounding.nodeIndex-1].event,
+      reason:'受控独立语义评审：证据与前提直接对应，或明确说明无法确认',
+     };
+    });
+   }),
+   incompatibleConditions:used.flatMap((motifId:any)=>{const item=materials.find((value:any)=>value.id===motifId);return (item?.incompatibleConditions??[]).flatMap((condition:string)=>plan.nodes.map((node:any,index:number)=>({
+    motifId:item.id,condition,nodeIndex:index+1,status:present?'present':'absent',
+    ...(present?{evidence:node.event}:{}),
+    checkedFields:fields.filter(field=>field==='emotionalBeat'?node.emotionalBeat:field==='visualBeat'?node.visualBeat:true),
+    reason:present?'该节点明确出现禁用条件':'逐字段核对未出现禁用条件',
+   })));}),
   },
  }]};
 }
@@ -84,10 +92,10 @@ it('R2-01逐项语义状态失败关闭：雨、避雨处、部分满足、无�
   expect(issues.join(' '),name).toMatch(/PREREQUISITE_UNSATISFIED|INCOMPATIBLE_CONDITION_PRESENT/);
  }
  const present=validateReviewApplicability(reviewFor(plan,items,['satisfied','satisfied'],true),plan,items);
- expect(present).toContain('INCOMPATIBLE_CONDITION_PRESENT：d2-life-weather');
+ expect(present.length).toBe(3);expect(present.every(issue=>issue.includes('INCOMPATIBLE_CONDITION_PRESENT：d2-life-weather'))).toBe(true);
  const missing=reviewFor(plan,items);missing.reviews[0].applicabilityReview.prerequisites.pop();
- expect(()=>validateReviewApplicability(missing,plan,items)).toThrow('没有语义核对');
- const otherNode=reviewFor(plan,items);otherNode.reviews[0].applicabilityReview.prerequisites[0].nodeIndex=2;
+ expect(()=>validateReviewApplicability(missing,plan,items)).toThrow('节点级适用前提记录不完整');
+ const otherNode=reviewFor(plan,items);otherNode.reviews[0].applicabilityReview.prerequisites[0].evidence=plan.nodes[1].event;
  expect(()=>validateReviewApplicability(otherNode,plan,items)).toThrow('不能来自其他节点');
 });
 
@@ -119,15 +127,15 @@ function makeTransport(options:{duplicateDirection?:boolean;duplicatePlan?:boole
    plan.motifIds=[item.id];plan.nodes=plan.nodes.slice(0,data.nodeCount);
    plan.nodes.forEach((node:any,index:number)=>{
     if(!options.duplicatePlan)node.event+=options.nearPlan&&index===0?'：改走另一条支路':'：批次'+batch+'独立路径'+index;
-    if(options.sentinel&&index===0)node.event+=' Authorization: Bearer sk-SECRET123 alice@example.com C:\\Users\\Alice\\private.txt https://secret.invalid';
+    if(options.sentinel&&index===0)node.event+=' Authorization: Bearer sk-SECRET123 alice@example.com C:\\Users\\Alice\\private.txt \\\\server\\share\\secret.txt /mnt/data/private/config.json /root/.ssh/id_rsa /opt/app/secrets.env /workspace/project/.env /srv/data/user.txt https://secret.invalid';
    });
-   plan.grounding=plan.grounding.slice(0,data.nodeCount).map((grounding:any,index:number)=>({...grounding,motifId:item.id,prerequisiteEvidence:(item.applicability?.prerequisites??[]).map((prerequisite:string)=>({prerequisite,nodeIndex:index+1,evidence:plan.nodes[index].event}))}));
+   plan.grounding=plan.grounding.slice(0,data.nodeCount).map((grounding:any,index:number)=>({...grounding,motifId:item.id,prerequisiteEvidence:(item.applicability?.prerequisites??[]).map((prerequisite:string)=>({prerequisite,nodeIndex:index+1,evidence:plan.nodes[index].event.length>240?plan.nodes[index].event.slice(-220):plan.nodes[index].event}))}));
    return response({plan});
   }
   if(/-review-\d+$/.test(label)){
    const plan=data.plans[0],item=data.materials[0];
    const accepted=options.acceptLater===true&&batch>0;
-   const ruleIssues=options.sentinel?['Authorization: Bearer sk-SECRET123；alice@example.com；C:\\Users\\Alice\\private.txt；https://secret.invalid；伪造原文处境']:['受控候选均被拒绝'];
+   const ruleIssues=options.sentinel?['Authorization: Bearer sk-SECRET123；alice@example.com；C:\\Users\\Alice\\private.txt；\\\\server\\share\\secret.txt；/mnt/data/private/config.json；/root/.ssh/id_rsa；/opt/app/secrets.env；/workspace/project/.env；/srv/data/user.txt；https://secret.invalid；伪造原文处境']:['受控候选均被拒绝'];
    const satisfied=Array.from({length:item.applicability?.prerequisites?.length??0},()=> 'satisfied');
    const result=reviewFor(plan,[item],(accepted||options.sentinel)?satisfied:[],false);
    result.reviews[0].decision=accepted?'accept':'reject';result.reviews[0].ruleIssues=accepted?[]:ruleIssues;
@@ -294,7 +302,7 @@ it('R2-05失败决策和用户可见状态只含受控代码与安全短句，�
   const failed=service.store.snapshot().trips.find(item=>item.id===trip.id)!,panel=new PostcardPanel(service,()=>({minutes:120,generatorConnected:true}));
   const decision=readFileSync(join(root,'journey-tasks',trip.series!.id,'story-decisions-0.json'),'utf8');
   const visible=JSON.stringify({failure:failed.failure,error:failed.error,trip:tripView(failed),panel:panel.snapshot()});
-  for(const text of [decision,visible])for(const secret of ['sk-SECRET123','alice@example.com','C:\\Users\\Alice\\private.txt','https://secret.invalid','Authorization','伪造原文处境'])expect(text).not.toContain(secret);
+  for(const text of [decision,visible])for(const secret of ['sk-SECRET123','alice@example.com','C:\\Users\\Alice\\private.txt','\\\\server\\share\\secret.txt','/mnt/data/private/config.json','/root/.ssh/id_rsa','/opt/app/secrets.env','/workspace/project/.env','/srv/data/user.txt','https://secret.invalid','Authorization','伪造原文处境'])expect(text).not.toContain(secret);
   expect(failed.failure?.details?.candidates?.[0]).toMatchObject({code:'STORY_REVIEW_REJECTED'});
   expect(failed.failure?.details?.candidates?.[0].summary).toContain('独立故事评审未接受该候选');
   expect(classifyStoryIssue('PREREQUISITE_UNSATISFIED：d2-life-weather').code).toBe('PREREQUISITE_UNSATISFIED');

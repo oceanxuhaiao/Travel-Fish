@@ -1,10 +1,12 @@
 import {createHash} from 'node:crypto';
 import type {StoryPlan} from './journey-types.ts';
+import {PipelineError} from './generation.ts';
 
 export type StoryFailureCode =
  |'SIMILARITY_DEGRADED'
  |'PREREQUISITE_UNSATISFIED'
  |'INCOMPATIBLE_CONDITION_PRESENT'
+ |'INCOMPATIBLE_CONDITION_UNCERTAIN'
  |'DUPLICATE_PREVIOUS_BATCH'
  |'DUPLICATE_HISTORY'
  |'STORY_REVIEW_REJECTED'
@@ -22,6 +24,7 @@ export interface StoryFailureDetail {
  summary:string;
  similarity?:number;
  similarJourneyId?:string;
+ checkpoint?:string;
 }
 
 export interface StoryBatchCandidate extends StoryFailureDetail {
@@ -37,10 +40,17 @@ export interface PreviousBatchSummary {
  candidates:StoryBatchCandidate[];
 }
 
+export class ReviewOutputInvalidError extends PipelineError {
+ constructor(message:string,stage:string,readonly candidateId?:string,readonly batch?:number){
+  super(message,'content_invalid',stage,{code:'REVIEW_OUTPUT_INVALID',candidateId,batch});
+ }
+}
+
 const CODE_SUMMARY:Record<string,string>={
  SIMILARITY_DEGRADED:'与近期故事结构相似，按普通成品降级',
  PREREQUISITE_UNSATISFIED:'素材适用前提没有得到独立评审确认',
  INCOMPATIBLE_CONDITION_PRESENT:'故事出现了素材声明的不适用条件',
+ INCOMPATIBLE_CONDITION_UNCERTAIN:'素材禁用条件无法在全部节点安全确认',
  DUPLICATE_PREVIOUS_BATCH:'与上一批被拒候选的事件行动结果链完全相同',
  DUPLICATE_HISTORY:'与此前已交付故事的事件行动结果链完全相同',
  STORY_REVIEW_REJECTED:'独立故事评审未接受该候选',
@@ -63,8 +73,8 @@ export function sanitizeStoryText(value:unknown,max=140):string{
   .replace(/\bsk-[A-Za-z0-9_-]{6,}\b/g,'[已隐藏凭据]')
   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[已隐藏邮箱]')
   .replace(/https?:\/\/[^\s，。；]+/gi,'[已隐藏链接]')
-  .replace(/(?:[A-Za-z]:\\|\\\\)[^\s，。；]+/g,'[已隐藏路径]')
-  .replace(/(?:^|\s)\/(?:Users|home|var|tmp|etc)\/[^\s，。；]+/gi,' [已隐藏路径]')
+  .replace(/["'](?:[A-Za-z]:\\|\\\\|\/(?:Users|home|mnt|root|opt|workspace|srv|var|tmp|etc)\/)[^"'\r\n]+["']/gi,'[已隐藏路径]')
+  .replace(/(?:[A-Za-z]:\\|\\\\|\/(?:Users|home|mnt|root|opt|workspace|srv|var|tmp|etc)\/)[^，。；;\r\n"']+/gi,'[已隐藏路径]')
   .trim();
  return [...text].slice(0,max).join('');
 }
@@ -74,10 +84,10 @@ export function codeSummary(code:string):string{return CODE_SUMMARY[code]??'候�
 /** Classify raw internal issues into a fixed code without forwarding arbitrary model prose. */
 export function classifyStoryIssue(issue:unknown):{code:StoryFailureCode;summary:string}{
  const raw=typeof issue==='string'?issue:'';
- const prefix=/^([A-Z][A-Z0-9_]{2,})(?:[:：]|\s)/.exec(raw)?.[1];
+ const prefix=/^([A-Z][A-Z0-9_]{2,})(?:[:：]|\s|$)/.exec(raw)?.[1];
  let code:StoryFailureCode;
  if(prefix&&CODE_SUMMARY[prefix])code=prefix as StoryFailureCode;
- else if(/禁用条件|incompatible/i.test(raw))code='INCOMPATIBLE_CONDITION_PRESENT';
+ else if(/禁用条件|incompatible/i.test(raw))code=prefix==='INCOMPATIBLE_CONDITION_UNCERTAIN'?prefix:'INCOMPATIBLE_CONDITION_PRESENT';
  else if(/适用前提|prerequisite|避雨|下雨|设施/i.test(raw))code='PREREQUISITE_UNSATISFIED';
  else if(/完全相同|重复|duplicate/i.test(raw))code='DUPLICATE_PREVIOUS_BATCH';
  else if(/伪造|来源|原文|source/i.test(raw))code='SOURCE_EVIDENCE_INVALID';

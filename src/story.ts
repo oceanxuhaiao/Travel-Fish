@@ -13,7 +13,7 @@ import {DELIVERY_TIER_VERSION,assessCandidate,structureSimilarity,storyNodeFinge
 import {selectMaterialPool,MATERIAL_GUIDANCE} from './materials.ts';
 import {checkpointPrompt,StoryCheckpointError} from './story-checkpoint.ts';
 import {stagedPlanning,planningMaterials} from './staged-planning.ts';
-import {classifyStoryIssue,codeSummary,directionHash,nodeFingerprintHash,safeChainSummary,sanitizeStoryText,type PreviousBatchSummary,type StoryBatchCandidate,type StoryFailureDetail} from './story-failure.ts';
+import {classifyStoryIssue,codeSummary,directionHash,nodeFingerprintHash,ReviewOutputInvalidError,safeChainSummary,sanitizeStoryText,type PreviousBatchSummary,type StoryBatchCandidate,type StoryFailureDetail} from './story-failure.ts';
 
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const textHash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -123,7 +123,7 @@ export class StoryEngine {
   }));
   return [...history,...rejected];
  }
- private safeDecision(candidate:StoryPlan,outcome:'blocked'|'degraded'|'accepted',reasons:string[],similarity?:{score:number;journeyId:string},direction?:{chain:string[]}):StoryBatchCandidate{
+ private safeDecision(candidate:StoryPlan,outcome:'blocked'|'degraded'|'accepted',reasons:string[],similarity?:{score:number;journeyId:string},direction?:{chain:string[]},checkpoint?:string):StoryBatchCandidate{
   const classified=reasons.map(classifyStoryIssue),unique=[...new Map(classified.map(item=>[item.code,item])).values()];
   if(!unique.length)unique.push(classifyStoryIssue('STORY_REVIEW_REJECTED'));
   return {
@@ -137,11 +137,12 @@ export class StoryEngine {
    nodeHash:nodeFingerprintHash(candidate),
    chain:safeChainSummary(candidate),
    signature:candidate.signature,
+   ...(checkpoint?{checkpoint:sanitizeStoryText(checkpoint,80)}:{}),
   };
  }
  private publicDecision(decision:StoryBatchCandidate):StoryFailureDetail{
-  const {candidateId,outcome,code,summary,similarity,similarJourneyId}=decision;
-  return {candidateId,outcome,code,summary,...(similarity!==undefined?{similarity}:{}),...(similarJourneyId?{similarJourneyId}:{})};
+  const {candidateId,outcome,code,summary,similarity,similarJourneyId,checkpoint}=decision;
+  return {candidateId,outcome,code,summary,...(similarity!==undefined?{similarity}:{}),...(similarJourneyId?{similarJourneyId}:{}),...(checkpoint?{checkpoint}:{})};
  }
  /** Degradation is recorded next to the plan, keyed by its hash, so a changed plan can never inherit an old note. */
  private tierFile(owner:string){return join(this.service.store.root,'journey-tasks',owner,'delivery-tier.json');}
@@ -191,6 +192,15 @@ export class StoryEngine {
   const file=join(folder,label+'.json'),requestHash=hash(prompt);
   let cp=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{requestHash,prompt,attempts:0};
   prompt=checkpointPrompt(label,cp,prompt);
+  if(!Number.isInteger(cp.attempts)||cp.attempts<0)throw new PipelineError('故事检查点次数无效，已保存进度，暂缓交付','content_invalid',label);
+  let policy:{extra:number;localOnly:boolean;cacheOnly:boolean}|undefined;
+  const callPolicy=()=>{
+   if(policy)return policy;
+   const extra=consumedGrantCount(this.service.store.root,id,label),localOnly=this.localMode(id,ctx,label);
+   return policy={extra,localOnly,cacheOnly:localOnly||cp.attempts>=2+extra};
+  };
+  const reviewContract=contract.id.startsWith('story-review-seven-dimensions'),reviewInvalidMessage='故事评审输出结构无效；原始响应已保留用于诊断，当前候选不能按通过处理';
+  let sawInvalidReview=false;
   if(cp.response){
    // Re-check old caches with the current recovery rules; a previously accepted result is never discarded silently.
    const cached=decodeAndRecover(label,JSON.stringify(cp.response),contract,prompt,hints);
@@ -199,8 +209,13 @@ export class StoryEngine {
     return cached.value;
    }
    atomicJson(join(folder,label+'-cache-invalid.json'),{version:RECOVERY_VERSION,at:Date.now(),errors:cached.feedback.errors});
-   contract.validate(cp.response);
-   return cp.response;
+   if(reviewContract){
+    sawInvalidReview=true;cp.invalidResponse=cp.response;delete cp.response;atomicJson(file,cp);
+    if(callPolicy().cacheOnly)throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+   }else{
+    contract.validate(cp.response);
+    return cp.response;
+   }
   }
   if(cp.rejectedResponse!==undefined){
    // A previously rejected submission is already paid for; reuse it locally when the new rules accept it.
@@ -209,16 +224,27 @@ export class StoryEngine {
     atomicJson(join(folder,label+'-local-recovery.json'),{version:RECOVERY_VERSION,source:'rejected-response',textHash:retried.textHash,valueHash:retried.valueHash,repairs:retried.repairs});
     cp.response=retried.value;delete cp.rejectedResponse;atomicJson(file,cp);return retried.value;
    }
+    if(reviewContract)sawInvalidReview=true;
   }
-  if(!Number.isInteger(cp.attempts)||cp.attempts<0)throw new PipelineError('故事检查点次数无效，已保存进度，暂缓交付','content_invalid',label);
-  const extra=consumedGrantCount(this.service.store.root,id,label),localOnly=this.localMode(id,ctx,label),cacheOnly=localOnly||cp.attempts>=2+extra;
+  const {extra,localOnly,cacheOnly}=callPolicy();
+  if(reviewContract&&cacheOnly&&(sawInvalidReview||cp.invalidResponse!==undefined))throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
   if(!cacheOnly){cp.attempts++;if(ctx?.grant)cp.grant=ctx.grant;else delete cp.grant;atomicJson(file,cp);}
-  const result=await this.dispatch({model:'host-model',stream:false,response_format:{type:'json_object'},max_tokens:7000,messages:[{role:'user',content:[{type:'text',text:prompt}]}],__postcardTask:{tripId:id,label}},signal,{outputContract:contract,repairHints:hints,...(cacheOnly?{cacheOnly:true}:{})},localOnly);
+  let result:any;
+  try{
+   result=await this.dispatch({model:'host-model',stream:false,response_format:{type:'json_object'},max_tokens:7000,messages:[{role:'user',content:[{type:'text',text:prompt}]}],__postcardTask:{tripId:id,label}},signal,{outputContract:contract,repairHints:hints,...(cacheOnly?{cacheOnly:true}:{})},localOnly);
+  }catch(error){
+   if(reviewContract&&error instanceof PipelineError&&error.kind==='budget_exhausted'&&/结构提交|评审|输出/.test(error.message))throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+   throw error;
+  }
   signal.throwIfAborted();
   const raw=(result?.choices as any[])?.[0]?.message?.content;
   const decoded=decodeAndRecover(label,typeof raw==='string'?raw:'',contract,prompt,hints),feedback=decoded.feedback;
   if(!feedback.valid){
    atomicJson(join(folder,label+'-feedback.json'),feedback);
+   if(reviewContract){
+    cp.invalidResponse=decoded.value;delete cp.rejectedResponse;atomicJson(file,cp);
+    throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+   }
    if(cacheOnly)throw new PipelineError('故事阶段已达两次尝试上限；本地修复仍无效，已保存进度，暂缓交付','budget_exhausted',label);
    if(feedback.errors[0]?.code==='JSON_PARSE')throw Error('故事宿主结果不是有效的有界JSON');
    cp.rejectedResponse=decoded.value;atomicJson(file,cp);
@@ -303,9 +329,10 @@ export class StoryEngine {
     reviewApplicability:version==='staged-v3'?(review,candidate,materials)=>validateReviewApplicability(review,candidate,materials):undefined,
     accepted:(review,candidate,_history,blockedReasons=[],context)=>{
      const assessment=assessCandidate(review,candidate,assessmentHistory,nodeCount,blockedReasons,expressiveRepetitionIssues(candidate,nodeCount));
-     decisions.push(this.safeDecision(candidate,assessment.tier?(assessment.tier.tier==='degraded'?'degraded':'accepted'):'blocked',assessment.blockedReasons,assessment.similarity,context.direction));
+     decisions.push(this.safeDecision(candidate,assessment.tier?(assessment.tier.tier==='degraded'?'degraded':'accepted'):'blocked',assessment.blockedReasons,assessment.similarity,context.direction,context.reviewLabel));
      return assessment.tier;
     },
+    onRejected:(candidate,direction,code,reviewLabel)=>decisions.push(this.safeDecision(candidate,'blocked',[code],undefined,direction,reviewLabel)),
     onAccepted:(_candidate,tier)=>{accepted=tier;},
    });
   }catch(error){
@@ -328,7 +355,7 @@ export class StoryEngine {
     atomicJson(join(folder,'story-decisions-'+(batch||0)+'.json'),{schema:2,version,batch,at:Date.now(),code,candidates});
     const details=candidates.map(item=>this.publicDecision(item));
     const summary=details.map(item=>item.candidateId+'（'+item.summary+'）').join(' | ');
-    throw new PipelineError('首选与备用故事未通过完整评审；进度已保存，尚未生图'+(summary?'。候选结果：'+summary:''),'story_blocked',error.stage??'story_review',{code,candidates:details});
+    throw new PipelineError('首选与备用故事未通过完整评审；进度已保存，尚未生图'+(summary?'。候选结果：'+summary:''),'story_blocked',error.stage??'story_review',{code,batch,candidates:details});
    }
    throw error;
   }

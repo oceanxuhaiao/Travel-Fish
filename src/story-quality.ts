@@ -61,11 +61,14 @@ export function validateGroundedPlan(p:StoryPlan,nodeCount=3){
  });
 }
 
-const narrativeOf=(node:StoryNode):string=>[
- node.role,node.location,node.event,node.action,node.payoff,node.visibleScene,node.composition,
- node.emotionalBeat?.before,node.emotionalBeat?.trigger,node.emotionalBeat?.response,node.emotionalBeat?.after,
- node.visualBeat?.action,node.visualBeat?.expression,
-].filter(Boolean).join('\n');
+export const narrativeFields=(node:StoryNode):Array<{name:string;text:string}>=>[
+ {name:'role',text:node.role},{name:'location',text:node.location},{name:'event',text:node.event},
+ {name:'action',text:node.action},{name:'payoff',text:node.payoff},{name:'visibleScene',text:node.visibleScene},
+ {name:'composition',text:node.composition},
+ ...(node.emotionalBeat?[{name:'emotionalBeat',text:[node.emotionalBeat.before,node.emotionalBeat.trigger,node.emotionalBeat.response,node.emotionalBeat.after].join('\n')}]:[]),
+ ...(node.visualBeat?[{name:'visualBeat',text:[node.visualBeat.action,node.visualBeat.expression].join('\n')}]:[]),
+].filter(field=>!!field.text?.trim());
+const narrativeOf=(node:StoryNode):string=>narrativeFields(node).map(field=>field.text).join('\n');
 
 /** v3 requires every material prerequisite to be surfaced with literal evidence from the planned node text. */
 export function validateMaterialApplicability(plan:StoryPlan,materials:any[],nodeCount=plan.nodes.length){
@@ -88,6 +91,7 @@ export function validateMaterialApplicability(plan:StoryPlan,materials:any[],nod
    if(seen.has(proof.prerequisite))throw new OutputValidationError(path+'.prerequisite','同一前提只出现一次','适用前提证据重复');
    seen.add(proof.prerequisite);
    if(!Number.isInteger(proof.nodeIndex)||proof.nodeIndex<1||proof.nodeIndex>nodeCount)throw new OutputValidationError(path+'.nodeIndex','1至'+nodeCount+'的整数','适用前提证据必须指向本故事节点');
+   if(proof.nodeIndex!==grounding.nodeIndex)throw new OutputValidationError(path+'.nodeIndex','与grounding.nodeIndex一致的节点','当前grounding不能借用其他节点的适用前提证据');
    if(typeof proof.evidence!=='string'||!proof.evidence.trim()||[...proof.evidence].length>240)throw new OutputValidationError(path+'.evidence','1至240字符的节点原文片段','适用前提须给出节点中的具体证据');
    if(!narrativeOf(plan.nodes[proof.nodeIndex-1]).includes(proof.evidence.trim()))throw new OutputValidationError(path+'.evidence','所指向节点文字中的逐字片段','适用前提证据不能由模型自行概括或补造');
   });
@@ -112,52 +116,60 @@ export function validateReviewApplicability(review:any,plan:StoryPlan,materials:
  if(!Array.isArray(compatibility.prerequisites))throw new OutputValidationError('reviews.applicabilityReview.prerequisites','数组；逐项覆盖全部素材适用前提','缺少适用前提语义核对');
  if(!Array.isArray(compatibility.incompatibleConditions))throw new OutputValidationError('reviews.applicabilityReview.incompatibleConditions','数组；逐项覆盖所有禁用条件','缺少禁用条件核对');
  const byId=new Map(materials.map(material=>[material.id,material]));
- const prerequisiteActual=new Map<string,Map<string,any>>();
+ const grounding=(plan.grounding??[]).slice().sort((a,b)=>a.nodeIndex-b.nodeIndex);
+ const expectedPrerequisites=new Map<string,{motifId:string;nodeIndex:number;prerequisite:string}>();
+ for(const item of grounding){
+  const material=byId.get(item.motifId);
+  if(!material)throw new OutputValidationError('grounding','所选素材ID','适用性评审找不到素材 '+item.motifId);
+  for(const prerequisite of material.applicability?.prerequisites??[])expectedPrerequisites.set([item.nodeIndex,item.motifId,prerequisite].join('|'),{motifId:item.motifId,nodeIndex:item.nodeIndex,prerequisite});
+ }
+ const actualPrerequisites=new Set<string>();
  compatibility.prerequisites.forEach((item:any,index:number)=>{
   const path='reviews.applicabilityReview.prerequisites['+index+']';
   if(!item||typeof item.motifId!=='string'||!byId.has(item.motifId))throw new OutputValidationError(path+'.motifId','所选素材ID','适用前提引用了未提供的素材');
-  if(typeof item.prerequisite!=='string'||!item.prerequisite.trim())throw new OutputValidationError(path+'.prerequisite','非空前提原文','适用前提必须逐字复制素材条件');
-  if(!['satisfied','unsatisfied','uncertain'].includes(item.status))throw new OutputValidationError(path+'.status','satisfied|unsatisfied|uncertain','适用前提状态不合法');
   if(!Number.isInteger(item.nodeIndex)||item.nodeIndex<1||item.nodeIndex>plan.nodes.length)throw new OutputValidationError(path+'.nodeIndex','1至'+plan.nodes.length+'的整数','适用前提必须关联本故事的具体节点');
-  if(typeof item.evidence!=='string'||!item.evidence.trim()||[...item.evidence].length>300)throw new OutputValidationError(path+'.evidence','1至300字符的节点原文片段','适用前提核对须给出节点中的真实证据');
-  if(!narrativeOf(plan.nodes[item.nodeIndex-1]).includes(item.evidence.trim()))throw new OutputValidationError(path+'.evidence','所指向节点文字中的逐字片段','适用前提证据不能来自其他节点、来源描述或模型补写');
+  if(typeof item.prerequisite!=='string'||!item.prerequisite.trim())throw new OutputValidationError(path+'.prerequisite','非空前提原文','适用前提必须逐字复制素材条件');
+  const key=[item.nodeIndex,item.motifId,item.prerequisite].join('|');
+  if(!expectedPrerequisites.has(key))throw new OutputValidationError(path,'当前节点实际使用的素材前提','出现未使用的素材、节点或额外适用前提');
+  if(actualPrerequisites.has(key))throw new OutputValidationError(path,'每个节点/素材/前提只出现一次','适用前提核对重复');
+  actualPrerequisites.add(key);
+  if(!['satisfied','unsatisfied','uncertain'].includes(item.status))throw new OutputValidationError(path+'.status','satisfied|unsatisfied|uncertain','适用前提状态不合法');
+  if(typeof item.evidence!=='string'||!item.evidence.trim()||[...item.evidence].length>300)throw new OutputValidationError(path+'.evidence','1至300字符的当前节点原文片段','适用前提核对须给出当前节点中的真实证据');
+  if(!narrativeOf(plan.nodes[item.nodeIndex-1]).includes(item.evidence.trim()))throw new OutputValidationError(path+'.evidence','当前节点文字中的逐字片段','适用前提证据不能来自其他节点、来源描述或模型补写');
   if(typeof item.reason!=='string'||!item.reason.trim()||item.reason.length>240)throw new OutputValidationError(path+'.reason','1至240字符的语义核对理由','适用前提须说明证据为何支持或无法支持该条件');
-  const material=byId.get(item.motifId),required=material.applicability?.prerequisites;
-  if(!Array.isArray(required)||!required.includes(item.prerequisite))throw new OutputValidationError(path+'.prerequisite','只能逐字复制：'+(required??[]).join(' / '),'不能新增素材未声明的适用前提');
-  const perMaterial=prerequisiteActual.get(item.motifId)??new Map<string,any>();
-  if(perMaterial.has(item.prerequisite))throw new OutputValidationError(path+'.prerequisite','每项适用前提只出现一次','适用前提核对重复');
-  perMaterial.set(item.prerequisite,item);prerequisiteActual.set(item.motifId,perMaterial);
  });
- const actual=new Map<string,Map<string,any>>();
+ for(const key of expectedPrerequisites.keys())if(!actualPrerequisites.has(key))throw new OutputValidationError('reviews.applicabilityReview.prerequisites','逐项覆盖全部nodeIndex+motifId+prerequisite组合','节点级适用前提记录不完整：'+key);
+
+ const usedMotifs=new Set(grounding.map(item=>item.motifId));
+ const expectedConditions=new Map<string,{motifId:string;condition:string;nodeIndex:number}>();
+ for(const motifId of usedMotifs){
+  const material=byId.get(motifId);
+  for(const condition of material?.incompatibleConditions??[])for(let nodeIndex=1;nodeIndex<=plan.nodes.length;nodeIndex++)expectedConditions.set([motifId,condition,nodeIndex].join('|'),{motifId,condition,nodeIndex});
+ }
+ const actualConditions=new Set<string>();
  compatibility.incompatibleConditions.forEach((item:any,index:number)=>{
   const path='reviews.applicabilityReview.incompatibleConditions['+index+']';
-  if(!item||typeof item.motifId!=='string'||!byId.has(item.motifId))throw new OutputValidationError(path+'.motifId','所选素材ID','禁用条件引用了未提供的素材');
+  if(!item||typeof item.motifId!=='string'||!usedMotifs.has(item.motifId))throw new OutputValidationError(path+'.motifId','本故事实际使用的素材ID','禁用条件引用了未提供的素材');
   if(typeof item.condition!=='string'||!item.condition.trim())throw new OutputValidationError(path+'.condition','非空禁用条件原文','禁用条件必须逐字复制素材');
-  if(typeof item.present!=='boolean')throw new OutputValidationError(path+'.present','boolean','禁用条件结论必须是布尔值');
-  if(typeof item.evidence!=='string'||!item.evidence.trim()||item.evidence.length>300)throw new OutputValidationError(path+'.evidence','1至300字符的核对说明','禁用条件核对须给出节点中的事实依据');
-  const material=byId.get(item.motifId),required=material.incompatibleConditions??[];
-  if(!required.includes(item.condition))throw new OutputValidationError(path+'.condition','只能逐字复制：'+required.join(' / '),'不能新增素材未声明的禁用条件');
-  const perMaterial=actual.get(item.motifId)??new Map<string,any>();
-  if(perMaterial.has(item.condition))throw new OutputValidationError(path+'.condition','每项禁用条件只出现一次','禁用条件核对重复');
-  perMaterial.set(item.condition,item);actual.set(item.motifId,perMaterial);
+  if(!Number.isInteger(item.nodeIndex)||item.nodeIndex<1||item.nodeIndex>plan.nodes.length)throw new OutputValidationError(path+'.nodeIndex','1至'+plan.nodes.length+'的整数','禁用条件必须覆盖具体故事节点');
+  const key=[item.motifId,item.condition,item.nodeIndex].join('|');
+  if(!expectedConditions.has(key))throw new OutputValidationError(path,'motifId+condition+nodeIndex实际核查组合','出现素材未声明的条件或核查组合重复');
+  if(actualConditions.has(key))throw new OutputValidationError(path,'每个条件/节点只出现一次','禁用条件核查重复');
+  actualConditions.add(key);
+  if(!['present','absent','uncertain'].includes(item.status))throw new OutputValidationError(path+'.status','present|absent|uncertain','禁用条件状态不合法');
+  if(!Array.isArray(item.checkedFields)||item.checkedFields.some((field:any)=>typeof field!=='string'||!field.trim())||new Set(item.checkedFields).size!==item.checkedFields.length)throw new OutputValidationError(path+'.checkedFields','不重复的字符串数组','checkedFields必须列出已检查的叙事字段');
+  const requiredFields=narrativeFields(plan.nodes[item.nodeIndex-1]).map(field=>field.name);
+  if(requiredFields.some(field=>!item.checkedFields.includes(field)))throw new OutputValidationError(path+'.checkedFields','覆盖：'+requiredFields.join('/'),'该节点存在未检查的叙事字段');
+  if(item.checkedFields.some((field:string)=>!requiredFields.includes(field)))throw new OutputValidationError(path+'.checkedFields','只能列出该节点实际存在的字段','checkedFields包含不存在或非叙事字段');
+  if(item.evidence!==undefined&&(typeof item.evidence!=='string'||item.evidence.length>300))throw new OutputValidationError(path+'.evidence','不超过300字符的字符串或省略','禁用条件证据类型或长度无效');
+  if(item.status==='present'&&(!item.evidence||!item.evidence.trim()))throw new OutputValidationError(path+'.evidence','当前节点中的逐字证据','present必须给出对应节点原文证据');
+  if(item.evidence?.trim()&&!narrativeOf(plan.nodes[item.nodeIndex-1]).includes(item.evidence.trim()))throw new OutputValidationError(path+'.evidence','当前节点文字中的逐字片段','禁用条件证据不能来自其他节点或来源描述');
+  if(typeof item.reason!=='string'||!item.reason.trim()||item.reason.length>240)throw new OutputValidationError(path+'.reason','1至240字符的核对理由','禁用条件须说明判断依据');
  });
+ for(const key of expectedConditions.keys())if(!actualConditions.has(key))throw new OutputValidationError('reviews.applicabilityReview.incompatibleConditions','逐项覆盖全部motifId+condition+nodeIndex组合','节点级禁用条件核查不完整：'+key);
  const issues:string[]=[];
- for(const motifId of new Set(plan.grounding?.map(item=>item.motifId)??[])){
-  const material=byId.get(motifId),requiredPrerequisites=material?.applicability?.prerequisites??[],prerequisiteChecks=prerequisiteActual.get(motifId)??new Map<string,any>();
-  for(const prerequisite of requiredPrerequisites){
-   const item=prerequisiteChecks.get(prerequisite);
-   if(!item)throw new OutputValidationError('reviews.applicabilityReview.prerequisites','逐项覆盖 '+motifId+'：'+requiredPrerequisites.join(' / '),'适用前提“'+prerequisite+'”没有语义核对');
-   if(item.status!=='satisfied')issues.push('PREREQUISITE_UNSATISFIED：'+motifId);
-  }
-  const required=material?.incompatibleConditions??[],checked=actual.get(motifId)??new Map<string,any>();
-  for(const condition of required){
-   const item=checked.get(condition);
-   if(!item)throw new OutputValidationError('reviews.applicabilityReview.incompatibleConditions','逐项覆盖 '+motifId+'：'+required.join(' / '),'禁用条件“'+condition+'”没有被核对');
-   if(item.present)issues.push('INCOMPATIBLE_CONDITION_PRESENT：'+motifId);
-  }
- }
- const used=new Set(plan.grounding?.map(item=>item.motifId)??[]);
- for(const motifId of [...prerequisiteActual.keys(),...actual.keys()])if(!used.has(motifId))throw new OutputValidationError('reviews.applicabilityReview','只覆盖本故事实际使用的素材','适用性评审包含了未使用的素材');
+ for(const key of actualPrerequisites){const item=compatibility.prerequisites.find((value:any)=>[value.nodeIndex,value.motifId,value.prerequisite].join('|')===key);if(item.status!=='satisfied')issues.push('PREREQUISITE_UNSATISFIED：'+item.motifId+':node'+item.nodeIndex);}
+ for(const key of actualConditions){const item=compatibility.incompatibleConditions.find((value:any)=>[value.motifId,value.condition,value.nodeIndex].join('|')===key);if(item.status==='present')issues.push('INCOMPATIBLE_CONDITION_PRESENT：'+item.motifId+':node'+item.nodeIndex);else if(item.status==='uncertain')issues.push('INCOMPATIBLE_CONDITION_UNCERTAIN：'+item.motifId+':node'+item.nodeIndex);}
  if(compatibility.issues.length)issues.push('STORY_REVIEW_REJECTED：applicabilityReview');
  return issues;
 }

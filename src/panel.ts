@@ -24,6 +24,7 @@ export function tripView(trip:Trip|null):PublicTrip|null {
    summary:sanitizeStoryText(candidate.summary,140)||'候选未通过安全校验',
    ...(typeof candidate.similarity==='number'?{similarity:candidate.similarity}:{}),
    ...(candidate.similarJourneyId?{similarJourneyId:sanitizeStoryText(candidate.similarJourneyId,80)}:{}),
+   ...(candidate.checkpoint?{checkpoint:sanitizeStoryText(candidate.checkpoint,80)}:{}),
   }));
   view.failure={...trip.failure,message:storyBlocked?'故事候选未通过完整评审':sanitizeStoryText(trip.failure.message,240),details:{...(trip.failure.details?.code?{code:trip.failure.details.code}:{}),candidates}};
   view.error=storyBlocked?'首选与备用故事未通过完整评审；候选摘要已保存在本页':sanitizeStoryText(trip.error,240);

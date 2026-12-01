@@ -1,3 +1,14 @@
+## 0.8.15-issue7.2.1
+
+- 素材适用性由素材级一次核查改为 `nodeIndex + motifId + prerequisite` 节点级完整矩阵；同一素材在三个节点使用时必须分别核查，未使用节点不生成多余前提记录。
+- `prerequisiteEvidence.nodeIndex` 必须等于当前 grounding 节点，不能借用其他节点、来源描述或模型补写的证据。
+- 禁用条件改为 `motifId + condition + nodeIndex`，每条条件覆盖全部故事节点；`present` 必须有当前节点逐字证据，`absent` 必须覆盖该节点全部叙事字段并说明理由，`uncertain` 硬阻断。
+- `reviewValid` 与适用性结构校验进入同一个 OutputContract；结构错误在响应被认定为成功缓存前识别，并转为 `REVIEW_OUTPUT_INVALID`。
+- 首选候选评审结构无效时记录独立失败和检查点，继续备用候选；两个候选都失败仍统一进入 `story_blocked/story_review`，失败详情含批次、候选、代码和安全摘要。
+- 旧 review 响应在当前契约下不合法时保留为 `invalidResponse`，不再作为有效成功响应返回；本地复核不新增调用，普通调用继续受既有 attempts/授权上限约束。
+- 路径脱敏补齐 `/mnt`、`/root`、`/opt`、`/workspace`、`/srv`，覆盖 Linux、Windows 盘符、UNC、带引号和含空格路径。
+- 新增 S01–S08 内容夹具、节点矩阵、结构错误首选/备用、双结构失败、语义/结构混合、网络异常、崩溃后本地复核和路径哨兵测试；全量 56 个测试文件、486 项测试通过。
+
 ## 0.8.15-issue7.2
 
 - R2：现有七维评审新增逐项 `applicabilityReview.prerequisites`，每项要求 `satisfied` / `unsatisfied` / `uncertain`、具体节点、逐字证据和语义理由；不满足、无法确认、缺项、跨节点证据和额外条件全部失败关闭。
