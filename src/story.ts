@@ -13,7 +13,7 @@ import {DELIVERY_TIER_VERSION,assessCandidate,structureSimilarity,storyNodeFinge
 import {selectMaterialPool,MATERIAL_GUIDANCE} from './materials.ts';
 import {checkpointPrompt,StoryCheckpointError} from './story-checkpoint.ts';
 import {stagedPlanning,planningMaterials} from './staged-planning.ts';
-import {classifyStoryIssue,codeSummary,directionHash,nodeFingerprintHash,ReviewOutputInvalidError,safeChainSummary,sanitizeStoryText,type PreviousBatchSummary,type StoryBatchCandidate,type StoryFailureDetail} from './story-failure.ts';
+import {classifyStoryIssue,codeSummary,directionHash,isPipelineFailure,isReviewFailureMarker,nodeFingerprintHash,ReviewOutputInvalidError,safeChainSummary,sanitizeStoryText,type PreviousBatchSummary,type ReviewFailureMarker,type StoryBatchCandidate,type StoryFailureDetail} from './story-failure.ts';
 
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const textHash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -186,6 +186,11 @@ export class StoryEngine {
   if(localOnly&&route.cacheOnly!==true)throw new PipelineError('本地修复只允许读取已保存的结果；这次请求可能会产生调用，已阻断','budget_exhausted',String((payload as any)?.__postcardTask?.label??''));
   return this.transport('text',payload,signal,route);
  }
+ private reviewFailure(file:string,cp:any,label:string,contract:OutputContract,source:string):ReviewOutputInvalidError{
+  const marker:ReviewFailureMarker={code:'REVIEW_OUTPUT_INVALID',contractId:contract.id,requestHash:cp.requestHash,stage:label,at:Date.now(),source};
+  cp.reviewFailure=marker;atomicJson(file,cp);
+  return new ReviewOutputInvalidError('故事评审输出结构无效；原始响应已保留用于诊断，当前候选不能按通过处理',label,undefined,cp.attempts);
+ }
  private async call(id:string,label:string,prompt:string,signal:AbortSignal,contract:OutputContract=objectContract('story-object-v1'),ctx?:StoryRun,hints:RepairHints={}){
   if(prompt.length>42000)throw Error('故事上下文超过上限');
   const folder=join(this.service.store.root,'journey-tasks',id);mkdirSync(folder,{recursive:true});
@@ -193,13 +198,18 @@ export class StoryEngine {
   let cp=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{requestHash,prompt,attempts:0};
   prompt=checkpointPrompt(label,cp,prompt);
   if(!Number.isInteger(cp.attempts)||cp.attempts<0)throw new PipelineError('故事检查点次数无效，已保存进度，暂缓交付','content_invalid',label);
+  const reviewContract=contract.id.startsWith('story-review-seven-dimensions'),reviewInvalidMessage='故事评审输出结构无效；原始响应已保留用于诊断，当前候选不能按通过处理';
+  if(reviewContract&&cp.reviewFailure!==undefined){
+   if(!isReviewFailureMarker(cp.reviewFailure))throw new StoryCheckpointError('故事评审失败标记损坏；已保留原记录，未发起模型调用，请检查检查点');
+   if(cp.reviewFailure.stage!==label||cp.reviewFailure.requestHash!==cp.requestHash||cp.reviewFailure.contractId!==contract.id)throw new StoryCheckpointError('故事评审失败标记与当前阶段、请求或契约不匹配；已保留原记录，未发起模型调用');
+   throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+  }
   let policy:{extra:number;localOnly:boolean;cacheOnly:boolean}|undefined;
   const callPolicy=()=>{
    if(policy)return policy;
    const extra=consumedGrantCount(this.service.store.root,id,label),localOnly=this.localMode(id,ctx,label);
    return policy={extra,localOnly,cacheOnly:localOnly||cp.attempts>=2+extra};
   };
-  const reviewContract=contract.id.startsWith('story-review-seven-dimensions'),reviewInvalidMessage='故事评审输出结构无效；原始响应已保留用于诊断，当前候选不能按通过处理';
   let sawInvalidReview=false;
   if(cp.response){
    // Re-check old caches with the current recovery rules; a previously accepted result is never discarded silently.
@@ -211,7 +221,7 @@ export class StoryEngine {
    atomicJson(join(folder,label+'-cache-invalid.json'),{version:RECOVERY_VERSION,at:Date.now(),errors:cached.feedback.errors});
    if(reviewContract){
     sawInvalidReview=true;cp.invalidResponse=cp.response;delete cp.response;atomicJson(file,cp);
-    if(callPolicy().cacheOnly)throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+    if(callPolicy().cacheOnly)throw this.reviewFailure(file,cp,label,contract,'checkpoint-response');
    }else{
     contract.validate(cp.response);
     return cp.response;
@@ -227,13 +237,13 @@ export class StoryEngine {
     if(reviewContract)sawInvalidReview=true;
   }
   const {extra,localOnly,cacheOnly}=callPolicy();
-  if(reviewContract&&cacheOnly&&(sawInvalidReview||cp.invalidResponse!==undefined))throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+  if(reviewContract&&cacheOnly&&(sawInvalidReview||cp.invalidResponse!==undefined))throw this.reviewFailure(file,cp,label,contract,sawInvalidReview?'checkpoint-rejected-response':'checkpoint-invalid-response');
   if(!cacheOnly){cp.attempts++;if(ctx?.grant)cp.grant=ctx.grant;else delete cp.grant;atomicJson(file,cp);}
   let result:any;
   try{
    result=await this.dispatch({model:'host-model',stream:false,response_format:{type:'json_object'},max_tokens:7000,messages:[{role:'user',content:[{type:'text',text:prompt}]}],__postcardTask:{tripId:id,label}},signal,{outputContract:contract,repairHints:hints,...(cacheOnly?{cacheOnly:true}:{})},localOnly);
   }catch(error){
-   if(reviewContract&&error instanceof PipelineError&&error.kind==='budget_exhausted'&&/结构提交|评审|输出/.test(error.message))throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+   if(reviewContract&&isPipelineFailure(error,'REVIEW_OUTPUT_INVALID'))throw this.reviewFailure(file,cp,label,contract,'host-model');
    throw error;
   }
   signal.throwIfAborted();
@@ -243,7 +253,7 @@ export class StoryEngine {
    atomicJson(join(folder,label+'-feedback.json'),feedback);
    if(reviewContract){
     cp.invalidResponse=decoded.value;delete cp.rejectedResponse;atomicJson(file,cp);
-    throw new ReviewOutputInvalidError(reviewInvalidMessage,label,undefined,cp.attempts);
+    throw this.reviewFailure(file,cp,label,contract,'transport-response');
    }
    if(cacheOnly)throw new PipelineError('故事阶段已达两次尝试上限；本地修复仍无效，已保存进度，暂缓交付','budget_exhausted',label);
    if(feedback.errors[0]?.code==='JSON_PARSE')throw Error('故事宿主结果不是有效的有界JSON');

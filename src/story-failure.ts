@@ -40,10 +40,41 @@ export interface PreviousBatchSummary {
  candidates:StoryBatchCandidate[];
 }
 
+export interface ReviewFailureMarker {
+ code:'REVIEW_OUTPUT_INVALID';
+ contractId:string;
+ requestHash:string;
+ stage:string;
+ at:number;
+ source:string;
+}
+
 export class ReviewOutputInvalidError extends PipelineError {
  constructor(message:string,stage:string,readonly candidateId?:string,readonly batch?:number){
   super(message,'content_invalid',stage,{code:'REVIEW_OUTPUT_INVALID',candidateId,batch});
  }
+}
+
+function detailsCode(error:PipelineError):string|undefined{
+ if(!error.details||typeof error.details!=='object'||Array.isArray(error.details))return undefined;
+ const code=(error.details as Record<string,unknown>).code;
+ return typeof code==='string'?code:undefined;
+}
+
+/** Stable classification for errors crossing the host/model boundary; messages are diagnostic only. */
+export function isPipelineFailure(error:unknown,code:string):error is PipelineError{
+ return error instanceof PipelineError&&detailsCode(error)===code;
+}
+
+export function isReviewFailureMarker(value:unknown):value is ReviewFailureMarker{
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ const marker=value as Record<string,unknown>;
+ return marker.code==='REVIEW_OUTPUT_INVALID'
+  &&typeof marker.contractId==='string'&&/^[A-Za-z0-9._:-]{1,120}$/.test(marker.contractId)
+  &&typeof marker.requestHash==='string'&&/^[a-f0-9]{64}$/.test(marker.requestHash)
+  &&typeof marker.stage==='string'&&/^[A-Za-z0-9._:-]{1,120}$/.test(marker.stage)
+  &&Number.isSafeInteger(marker.at)&&(marker.at as number)>=0
+  &&typeof marker.source==='string'&&/^[A-Za-z0-9._:-]{1,80}$/.test(marker.source);
 }
 
 const CODE_SUMMARY:Record<string,string>={

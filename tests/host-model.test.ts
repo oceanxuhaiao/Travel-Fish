@@ -1,11 +1,19 @@
 import {it,expect,vi,afterEach,beforeEach} from 'vitest';
-import {mkdtempSync,rmSync,readFileSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';
 import {HostModelBridge} from '../src/host-model.ts';import {FakeHost} from './helpers/fake-host.ts';
-import {decisionContract} from '../src/model-feedback.ts';
+import {decisionContract,objectContract} from '../src/model-feedback.ts';
+import {PipelineError} from '../src/generation.ts';
 let root:string;beforeEach(()=>{root=mkdtempSync(join(tmpdir(),'postcard-host-'));});afterEach(()=>{vi.useRealTimers();rmSync(root,{recursive:true,force:true});});
 const payload={model:'host-model',__postcardTask:{tripId:'one',label:'review'},messages:[{content:[{type:'text',text:'test'}]}]};
 const attach=(b:HostModelBridge)=>{const h=new FakeHost();h.modelFacts.accepts=()=>true;b.attach(h);return h;};
 const task=(h:FakeHost)=>String(h.events[0].text).match(/taskId=([a-f0-9]{64})/)![1];
+const reviewContract=objectContract('story-review-seven-dimensions-r21-1',value=>{
+ if(!Array.isArray((value as any).reviews)||(value as any).reviews.length!==1)throw Error('评审结构无效');
+});
+const failureCode=async(promise:Promise<unknown>)=>{
+ try{await promise;throw Error('expected failure');}
+ catch(error){expect(error).toBeInstanceOf(PipelineError);return ((error as PipelineError).details as any).code;}
+};
 it('主会话繁忙时等待工具提交，摘要/JSON/覆盖校验且同结果幂等',async()=>{
  vi.useFakeTimers();const b=new HostModelBridge(root,1000),h=attach(b),p=b.transport('text',payload,new AbortController().signal);await vi.advanceTimersByTimeAsync(500);const id=task(h);
  expect(()=>b.submit(id,'wrong','{}')).toThrow('摘要');expect(()=>b.submit(id,id,'[]')).toThrow('对象');b.submit(id,id,'{"ok":true}');expect(b.submit(id,id,'{"ok":true}')).toMatchObject({duplicate:true});expect(()=>b.submit(id,id,'{}')).toThrow('不同');await vi.advanceTimersByTimeAsync(100);expect((await p).model).toBe('host-model');
@@ -71,4 +79,63 @@ it('取消、超时与停止不列有效引用，历史编号不误称未知',as
 });
 it('编号错误不刷新无进展计时、不自动重投',async()=>{
  vi.useFakeTimers();const b=new HostModelBridge(root,100),h=attach(b),p=b.transport('text',payload,new AbortController().signal);const failed=expect(p).rejects.toThrow('超时');await vi.advanceTimersByTimeAsync(90);referenceFeedback(()=>b.submit('bad','bad','{}'));await vi.advanceTimersByTimeAsync(20);await failed;expect(h.events).toHaveLength(1);expect(referenceFeedback(()=>b.submit('bad','bad','{}')).activeTasks).toEqual([]);
+});
+
+it('评审提交全部无效返回结构化REVIEW_OUTPUT_INVALID，cacheOnly复核零事件',async()=>{
+ vi.useFakeTimers();const b=new HostModelBridge(root,1000),h=attach(b),p=b.transport('text',payload,new AbortController().signal,{outputContract:reviewContract});await vi.advanceTimersByTimeAsync(1);const id=task(h);
+ expect(b.submit(id,id,'{}')).toMatchObject({accepted:false,remainingSubmissions:1});
+ expect(b.submit(id,id,'{"reviews":[]}')).toMatchObject({accepted:false,remainingSubmissions:0});
+ const failed=failureCode(p);await vi.advanceTimersByTimeAsync(100);expect(await failed).toBe('REVIEW_OUTPUT_INVALID');
+ const next=new HostModelBridge(root,1000),h2=attach(next);
+ expect(await failureCode(next.transport('text',payload,new AbortController().signal,{outputContract:reviewContract,cacheOnly:true}))).toBe('REVIEW_OUTPUT_INVALID');
+ expect(h2.events).toHaveLength(0);
+ const file=join(root,id+'.json'),stored=JSON.parse(readFileSync(file,'utf8'));stored.result={reviews:[]};writeFileSync(file,JSON.stringify(stored));
+ const third=new HostModelBridge(root,1000),h3=attach(third);
+ expect(await failureCode(third.transport('text',payload,new AbortController().signal,{outputContract:reviewContract,cacheOnly:true}))).toBe('REVIEW_OUTPUT_INVALID');
+ expect(h3.events).toHaveLength(0);
+});
+
+it('较早的有效评审提交优先于较新的无效提交恢复',async()=>{
+ vi.useFakeTimers();const b=new HostModelBridge(root,1000),h=attach(b),p=b.transport('text',payload,new AbortController().signal,{outputContract:reviewContract});await vi.advanceTimersByTimeAsync(1);const id=task(h);
+ expect(b.submit(id,id,'{"reviews":[{"candidateId":"old"}]}')).toMatchObject({accepted:true});
+ await vi.advanceTimersByTimeAsync(100);await p;
+ const file=join(root,id+'.json'),stored=JSON.parse(readFileSync(file,'utf8'));
+ stored.result={reviews:[]};
+ stored.submissions=[{resultJson:'{"reviews":[{"candidateId":"old"}]}',feedback:{valid:true,validation:'structure',errors:[]}},{resultJson:'{"reviews":[]}',feedback:{valid:false,validation:'structure',errors:[]}}];
+ writeFileSync(file,JSON.stringify(stored));
+ const next=new HostModelBridge(root,1000),h2=attach(next),response=await next.transport('text',payload,new AbortController().signal,{outputContract:reviewContract,cacheOnly:true});
+ expect(JSON.parse((response.choices as any)[0].message.content)).toEqual({reviews:[{candidateId:'old'}]});
+ expect(h2.events).toHaveLength(0);
+ expect(JSON.parse(readFileSync(file,'utf8')).recovery).toMatchObject({sourceSubmission:1,selection:'stored-result-earlier-valid'});
+});
+
+it('没有可复用任务、非评审提交耗尽与真正预算耗尽使用各自结构化代码',async()=>{
+ const empty=new HostModelBridge(root,1000);attach(empty);
+ expect(await failureCode(empty.transport('text',payload,new AbortController().signal,{outputContract:reviewContract,cacheOnly:true}))).toBe('HOST_RESULT_NOT_FOUND');
+ vi.useFakeTimers();const b=new HostModelBridge(root,1000),h=attach(b),p=b.transport('text',payload,new AbortController().signal,{outputContract:decisionContract});await vi.advanceTimersByTimeAsync(1);const id=task(h);
+ b.submit(id,id,'{}');b.submit(id,id,'{}');
+ const failed=failureCode(p);await vi.advanceTimersByTimeAsync(100);expect(await failed).toBe('HOST_BUDGET_EXHAUSTED');
+});
+
+it('transient、interrupted和corrupt使用稳定代码并保留原分类',async()=>{
+ vi.useFakeTimers();
+ {
+  const b=new HostModelBridge(root,1000),h=attach(b),p=b.transport('text',payload,new AbortController().signal);await vi.advanceTimersByTimeAsync(1);const id=task(h),file=join(root,id+'.json'),stored=JSON.parse(readFileSync(file,'utf8'));stored.lifecycle.terminalReason='model_failed';writeFileSync(file,JSON.stringify(stored));
+  const settled=p.catch(value=>value);await vi.advanceTimersByTimeAsync(100);const error=await settled;expect(error).toBeInstanceOf(PipelineError);expect(error).toMatchObject({kind:'transient',details:{code:'HOST_RESULT_TRANSIENT'}});
+ }
+ {
+  const isolated=mkdtempSync(join(tmpdir(),'postcard-host-interrupt-'));
+  try{
+   const b=new HostModelBridge(isolated,1000),h=attach(b),p=b.transport('text',payload,new AbortController().signal);await vi.advanceTimersByTimeAsync(1);b.detach();
+   const settled=p.catch(value=>value);await vi.advanceTimersByTimeAsync(100);const error=await settled;expect(error).toMatchObject({kind:'transient',details:{code:'HOST_RESULT_INTERRUPTED'}});expect(h.events).toHaveLength(1);
+  }finally{rmSync(isolated,{recursive:true,force:true});}
+ }
+ {
+  const isolated=mkdtempSync(join(tmpdir(),'postcard-host-corrupt-'));
+  try{
+   const b=new HostModelBridge(isolated,1000),h=attach(b),p=b.transport('text',payload,new AbortController().signal);await vi.advanceTimersByTimeAsync(1);const id=task(h);b.detach();const stopped=p.catch(()=>{});await vi.advanceTimersByTimeAsync(100);await stopped;writeFileSync(join(isolated,id+'.json'),'{broken');
+   const next=new HostModelBridge(isolated,1000),h2=attach(next);
+   expect(await failureCode(next.transport('text',payload,new AbortController().signal))).toBe('HOST_RESULT_CORRUPT');expect(h2.events).toHaveLength(0);
+  }finally{rmSync(isolated,{recursive:true,force:true});}
+ }
 });
