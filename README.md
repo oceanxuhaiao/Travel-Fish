@@ -1,16 +1,16 @@
-> 当前发布版 **0.8.14**：修复故事结构输出与旧结果恢复，新增显式追加重试、零调用本地修复与有底线的降级交付；每趟仍等待2小时。
+> 当前审核候选 **0.8.15-issue7.1**：修复故事相似度误杀、素材适用前提漏检与“重试只会重放原候选”的 Issue #7；每趟仍等待2小时。
 
 <p align="center"><img src="https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/logo.png" width="180" alt="旅行大肥鱼 Logo"></p>
 
 # 旅行大肥鱼
 
-> 当前发布版 **0.8.14**（Windows / Coopanion）。用户在「远方来信」面板选择：短途 2 小时、一张带完整短叙事的明信片；长途 3×2 小时、三节点连续故事与第三张后的总结。本版加入新的分段旅程规划、更具体的结构反馈与宿主输出终态识别；自然回忆、带已交付见闻的续程邀请、46 条真实游记素材、分级恢复与降级交付、Issue #2/#3 修复，以及长途鲸鱼邮戳与总结引导均保留。本版修复故事结构恢复，新增显式追加重试与有底线的降级交付；旧收藏与旅程无需迁移。
+> 当前审核候选 **0.8.15-issue7.1**（Windows / Coopanion），尚未公开发布。用户在「远方来信」面板选择：短途 2 小时、一张带完整短叙事的明信片；长途 3×2 小时、三节点连续故事与第三张后的总结。本版修复 Issue #7：结构相似但已通过内容评审的故事按普通成品降级交付；素材适用前提必须带节点原文证据；故事候选全部失败时先本地复核，真正需要新候选时才显式换一组。旧收藏与旧旅程检查点无需迁移。
 
 **让她去远方走走，把想念寄回家。**
 
 **扩展反馈 QQ 群：584685170** · [GitHub Issues](https://github.com/oceanxuhaiao/Travel-Fish/issues)
 
-0.8.11 更新旅程规划、结构反馈与错误定位、宿主输出终态识别；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
+0.8.15-issue7.1 保留 0.8.14 的显式追加重试、零调用本地修复与有底线降级交付；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
 
 本版为公开稳定版，安装、升级与回滚见 [RELEASE_NOTES.md](RELEASE_NOTES.md) 与 [UPGRADING.md](UPGRADING.md)。要求 Node 22+ 与 Coopanion；生图服务需自备 API Key，费用按服务商账单。旧收藏保留；从 0.7.18 升级前请备份整个 postcard 数据目录。
 
@@ -22,7 +22,7 @@
 
 不用守着倒计时。等你方便时点一下邮箱，她会跑过去，打开小邮箱，取出那张寄给你的明信片。
 
-![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.14)
+![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.15-issue7.1)
 
 ## 一张风景，一段只属于这趟旅途的短笺
 

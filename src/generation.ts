@@ -36,8 +36,8 @@ export interface CloudOptions { storyContext?:(trip:Readonly<Trip>,signal:AbortS
 export type Transport = (kind:'image'|'text', payload:Json, signal:AbortSignal,route?:ImageRoute)=>Promise<Json>;
 interface Spec {visibleStatePolicy?:'v1'|'v2'|'v3';visualPolicy?:'expressive-v1'; imageBackend?:ImageBackend;imageBaseUrl?:string;imageSize?:string;requestPngOutput?:boolean;policy:string; imageModel:string; visionModel:string; prompt:string; characterSha:string; styleSha:string; scenePrompt?:string; sceneVariant?:string; noteVoice?:string; sceneSnapshot?:SceneSnapshot; placeScopeVersion?:'v1'|'v2'; noteReviewVersion?:'v1'|'v2'|'v3'; }
 interface Checkpoint { schema:1; imageAttempt:number; pendingImage:boolean; receivedImageError?:string;imageFailure?:ImageFailureInfo;imageHttpFailure?:{status:number;diagnosticId?:string};stage:string; textRequests:Record<string,number>; errors:string[]; }
-export type FailureKind='transient'|'budget_exhausted'|'content_invalid'|'policy_blocked'|'remote_unknown'|'unknown';
-export class PipelineError extends Error { constructor(message:string,readonly kind:FailureKind='unknown',readonly stage?:string) {super(message);this.name='PostcardPipelineError';} }
+export type FailureKind='transient'|'budget_exhausted'|'content_invalid'|'policy_blocked'|'story_blocked'|'remote_unknown'|'unknown';
+export class PipelineError extends Error { constructor(message:string,readonly kind:FailureKind='unknown',readonly stage?:string,readonly details?:unknown) {super(message);this.name='PostcardPipelineError';} }
 export class HttpError extends Error { constructor(readonly status:number,readonly diagnosticId?:string) {super('Cloud HTTP '+status);} }
 const hash = (b:Uint8Array)=>createHash('sha256').update(b).digest('hex');
 const load = <T>(file:string):T=>JSON.parse(readFileSync(file,'utf8')) as T;

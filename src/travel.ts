@@ -6,7 +6,9 @@ import type {Journey,SeriesRef,StoryPlan} from './journey-types.ts';
 import {SCENES,chooseScene,freezeScene,type Scene,type Destination,type SceneSnapshot,type VisualVariation} from './scenes.ts';
 export {SCENES,type Scene} from './scenes.ts';
 export type Status = 'traveling' | 'awaiting_service' | 'generating' | 'failed' | 'cancelled' | 'completed';
-export interface Trip { plannerVersion?:'staged-v2';id: string; scene: Scene; series?:SeriesRef;mode?:'short';shortPlan?:StoryPlan;contentId?:string;prepareDuringTravel?:boolean; sceneSnapshot?: SceneSnapshot; startedAt: number; dueAt: number; status: Status; error?: string; failure?:{kind:string;stage?:string;message:string;at:number}; completedAt?: number; phase?: string; generation?: Record<string,unknown>; /** One free pass that may only re-read saved work; it never opens a network call. */
+export interface StoryFailureCandidate {candidateId:string;outcome:'blocked'|'degraded'|'accepted';reasons:string[];similarity?:number;similarJourneyId?:string;}
+export interface TripFailure {kind:string;stage?:string;message:string;at:number;details?:{code?:string;candidates?:StoryFailureCandidate[]};}
+export interface Trip { plannerVersion?:'staged-v2'|'staged-v3';id: string; scene: Scene; series?:SeriesRef;mode?:'short';shortPlan?:StoryPlan;storyReady?:boolean;storyRevision?:number;regenerateStory?:boolean;contentId?:string;prepareDuringTravel?:boolean; sceneSnapshot?: SceneSnapshot; startedAt: number; dueAt: number; status: Status; error?: string; failure?:TripFailure; completedAt?: number; phase?: string; generation?: Record<string,unknown>; /** One free pass that may only re-read saved work; it never opens a network call. */
  localRetry?:boolean; /** Grant reserved for the current attempt, used to tell an interrupted reservation from a spent one. */
  grantRef?:string; }
 export interface Card { tripId: string; scene: Scene; series?:SeriesRef;sceneLabel?: string; title: string; note: string; sha256: string; completedAt: number; generation?: Record<string,unknown>; }
@@ -128,8 +130,9 @@ export class TravelStore {
   snapshot(): Snapshot { return structuredClone(this.state); }
   private validateJourneys():void {
     const journeys=this.state.journeys??[];
-    if(!Array.isArray(journeys)||new Set(journeys.map(j=>j.id)).size!==journeys.length||journeys.some(j=>!validId(j.id)||typeof j.mark!=='string'||!SCENES.includes(j.scene as Scene)||!Number.isFinite(j.createdAt)||(j.endedAt!==undefined&&!Number.isFinite(j.endedAt))))throw Error('系列存档损坏');
+    if(!Array.isArray(journeys)||new Set(journeys.map(j=>j.id)).size!==journeys.length||journeys.some(j=>!validId(j.id)||typeof j.mark!=='string'||!SCENES.includes(j.scene as Scene)||!Number.isFinite(j.createdAt)||(j.endedAt!==undefined&&!Number.isFinite(j.endedAt))||(j.plannerVersion!==undefined&&!['staged-v2','staged-v3'].includes(j.plannerVersion))||(j.storyRevision!==undefined&&(!Number.isInteger(j.storyRevision)||j.storyRevision<0))))throw Error('系列存档损坏');
     for(const t of this.state.trips){
+      if(t.storyRevision!==undefined&&(!Number.isInteger(t.storyRevision)||t.storyRevision<0))throw Error('旅行故事批次损坏');
       if(t.contentId&&(!validId(t.contentId)||!this.state.trips.some(p=>p.id===t.contentId&&p.series?.id===t.series?.id&&p.series?.nodeIndex===t.series?.nodeIndex)))throw Error('系列内容归属损坏');
       if(t.series){const s=t.series,j=journeys.find(j=>j.id===s.id);if(!j||s.total!==3||!Number.isInteger(s.nodeIndex)||s.nodeIndex<1||s.nodeIndex>3||s.mark!==j.mark)throw Error('系列节点归属损坏');}
     }
@@ -180,7 +183,7 @@ export class TravelService {
   private flight?: Promise<void>;
   private controller?: AbortController;
   private stopped = true;
-  constructor(readonly store: TravelStore, private generator: Generator | undefined, private now: () => number = Date.now,private earlyPreparation=false,readonly roundMinutes=120,private plannerVersion?:'staged-v2') {if(roundMinutes!==120&&roundMinutes!==5)throw Error('仅支持正式2小时或开发5分钟');}
+  constructor(readonly store: TravelStore, private generator: Generator | undefined, private now: () => number = Date.now,private earlyPreparation=false,readonly roundMinutes=120,private plannerVersion?:'staged-v2'|'staged-v3') {if(roundMinutes!==120&&roundMinutes!==5)throw Error('仅支持正式2小时或开发5分钟');}
   open(): void { this.store.open(); this.stopped = false; this.reconcileGrantDispatch(); }
   async close(): Promise<void> { this.stopped = true; this.controller?.abort(); try {await this.flight;} finally {this.store.close();} }
   status(): Trip | null { const trips = this.store.snapshot().trips; return trips.find(t => active.has(t.status)) ?? trips.at(-1) ?? null; }
@@ -217,7 +220,7 @@ export class TravelService {
     if(seriesMode){
       state.journeys??=[];
       journey=[...state.journeys].reverse().find(j=>!j.endedAt&&this.journeyCards(j.id).length<3);
-      if(!journey){const jid=randomUUID();journey={id:jid,mark:'旅迹·'+jid.slice(0,8),scene:chooseScene(jid,state.trips.map(t=>t.scene)),createdAt:this.now(),...(this.plannerVersion?{plannerVersion:this.plannerVersion}:{})};state.journeys.push(journey);}
+      if(!journey){const jid=randomUUID();journey={id:jid,mark:'旅迹·'+jid.slice(0,8),scene:chooseScene(jid,state.trips.map(t=>t.scene)),createdAt:this.now(),...(this.plannerVersion?{plannerVersion:this.plannerVersion,storyRevision:0}:{})};state.journeys.push(journey);}
       const nodeIndex=this.journeyCards(journey.id).length+1;
       series={id:journey.id,mark:journey.mark,nodeIndex,total:3};
       previous=[...state.trips].reverse().find(t=>t.series?.id===journey!.id&&t.series.nodeIndex===nodeIndex&&t.status==='cancelled');
@@ -231,7 +234,7 @@ export class TravelService {
     const trip: Trip = { id, scene,...(this.earlyPreparation?{prepareDuringTravel:true}:{}), sceneSnapshot:freezeScene(id,scene,recentScenes,recentVariants,recent.filter(t=>t.status==='completed').map(t=>t.sceneSnapshot?.visualVariation).filter((v):v is VisualVariation=>!!v).slice(0,6)), startedAt: this.now(), dueAt: this.now()+minutes*60000, status: 'traveling' };
     if(series){trip.series=series;if(previous){trip.contentId=previous.contentId??previous.id;trip.sceneSnapshot=previous.sceneSnapshot;trip.generation=previous.generation;}}
     if(journey?.plannerVersion)trip.plannerVersion=journey.plannerVersion;
-    if(shortMode){trip.mode='short';if(this.plannerVersion)trip.plannerVersion=this.plannerVersion;}
+    if(shortMode){trip.mode='short';if(this.plannerVersion){trip.plannerVersion=this.plannerVersion;trip.storyRevision=0;}}
     if (this.generator?.prepare&&!previous) trip.generation = this.generator.prepare(trip);
     if(previous){const cached=this.store.stagedArtifact(previous.id);if(cached)this.store.stageArtifact(trip,cached);}
     state.trips.push(trip); this.store.save(state); return structuredClone(trip);
@@ -268,6 +271,7 @@ export class TravelService {
     if (!localOnly) {
       if (kind === 'policy_blocked') throw new Error('本轮内容被宿主模型策略拦截；重试同一阶段大概率仍会失败，已保留进度，可以结束本次旅行');
       if (kind === 'content_invalid' && trip.failure?.stage === 'note') throw new Error('这封短笺两版都因明确的图文反证未通过；图片和进度已保留，但重试同一文字流程不会产生新结果，可以结束本次旅行或稍后从记录另行处理');
+      if (kind === 'story_blocked' && !trip.storyReady) throw new Error('普通重试只会复用原来被判死的候选，不会换故事。可以先做零调用本地复核；确实需要新候选时，请选择“换一组故事方向”');
     }
     // Everything below this line is read-only until the grant is reserved: a rejected retry must not burn the one shot.
     if (this.flight) throw new Error('上次生成尚未退出');
@@ -288,6 +292,21 @@ export class TravelService {
     if(grant)trip.grantRef=grant.id;else if(!localOnly)delete trip.grantRef;
     // A local-only pass keeps the recorded failure: if it cannot finish, that is still the reason the trip is stuck.
     trip.status = 'traveling'; delete trip.error; if(!localOnly)delete trip.failure; this.store.save(state); return structuredClone(trip);
+  }
+  /** Start one explicitly user-approved new story batch without touching image/text budgets or old checkpoints. */
+  regenerateStory(id:string):Trip {
+    const trip=this.store.snapshot().trips.find(item=>item.id===id);
+    if(!trip||trip.status!=='failed')throw Error('仅故事候选全部失败时可以换一组故事方向');
+    const storyFailure=trip.failure?.kind==='story_blocked'||trip.failure?.stage==='story_review';
+    if(!storyFailure)throw Error('当前失败不是故事候选全部被拒，不能换故事方向');
+    if(trip.storyReady)throw Error('已有通过本地复核的故事，请先继续本阶段，不需要再换一组');
+    if(this.flight)throw Error('上次生成尚未退出');
+    if(this.store.card(id))throw Error('已有收藏，无需重新生成故事');
+    const revision=Math.max(0,trip.storyRevision??0,(trip.series?this.store.snapshot().journeys?.find(j=>j.id===trip.series!.id)?.storyRevision:0)??0)+1;
+    if(trip.series)this.store.updateJourney(trip.series.id,j=>{j.storyRevision=revision;});
+    const state=this.store.snapshot(),current=state.trips.find(item=>item.id===id)!;
+    current.storyRevision=revision;current.regenerateStory=true;current.storyReady=false;current.status='traveling';delete current.error;delete current.failure;
+    this.store.save(state);return structuredClone(current);
   }
   /**
    * Running is recorded only after the trip itself is saved as generating, so a grant can never look spent while no
@@ -414,7 +433,7 @@ export class TravelService {
       });
       const latest = this.store.snapshot(), current = latest.trips.find(t => t.id === trip.id)!;
       if (current.status === 'cancelled') return;
-      delete current.localRetry;delete current.grantRef;
+      delete current.localRetry;delete current.regenerateStory;delete current.storyReady;delete current.grantRef;
       if (this.stopped) { current.status = 'failed'; current.error = '生成被停止，确认服务状态后可手动重试'; this.store.save(latest); return; }
       if(current.prepareDuringTravel){this.store.stageArtifact(current,artifact);if(this.now()<current.dueAt){current.status='traveling';current.phase='ready_for_return';delete current.error;delete current.failure;this.store.save(latest);return;}}
       const card = this.store.commit(current, artifact, this.now());
@@ -423,7 +442,7 @@ export class TravelService {
       const latest = this.store.snapshot(), current = latest.trips.find(t => t.id === trip.id)!;
       if (current.status !== 'cancelled') {
         const localOnly=current.localRetry===true;
-        delete current.localRetry;
+        delete current.localRetry;delete current.regenerateStory;
         const card = this.store.card(current.id);
         if (card) { current.status = 'completed'; current.completedAt = card.completedAt; delete current.error; delete current.failure; delete current.grantRef; }
         else {
@@ -431,8 +450,8 @@ export class TravelService {
           const message=error instanceof Error && error.name === 'PostcardPipelineError' ? error.message : '来信未准备好；可能涉及远端请求或保存失败，请检查后手动重试';
           current.error=localOnly?'本地修复未完成：'+message+'（本次没有发起任何收费调用，原有进度不变；仍需要时再确认追加一次授权）':message;
           if(!localOnly){
-            const known=error as {kind?:unknown;stage?:unknown};
-            current.failure={kind:typeof known?.kind==='string'?known.kind:'unknown',...(typeof known?.stage==='string'?{stage:known.stage}:{}),message:current.error,at:this.now()};
+            const known=error as {kind?:unknown;stage?:unknown;details?:unknown};
+            current.failure={kind:typeof known?.kind==='string'?known.kind:'unknown',...(typeof known?.stage==='string'?{stage:known.stage}:{}),message:current.error,at:this.now(),...(known?.details&&typeof known.details==='object'?{details:known.details as TripFailure['details']}:{})};
           }
         }
         this.store.save(latest);

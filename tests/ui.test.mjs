@@ -227,6 +227,30 @@ it('额度耗尽时先给零调用本地修复入口，确认后只派发retryLo
  expect(f.ctx.invoke).toHaveBeenCalledWith('retryLocal',['local-fix']);
  expect(f.ctx.invoke.mock.calls.filter(c=>['retry','grantRetry','start','startShort'].includes(c[0]))).toHaveLength(0);
 });
+it('故事候选全部失败时显示逐候选原因；取消不换故事，确认后只调用regenerateStory',async()=>{
+ const f=fixture();
+ f.setState({trip:{id:'story-blocked',scene:'coast',status:'failed',startedAt:0,dueAt:0,error:'首选与备用故事未通过完整评审',storyReady:false,failure:{kind:'story_blocked',stage:'story_review',message:'首选与备用故事未通过完整评审',at:1,details:{code:'NO_USABLE_STORY_CANDIDATE',candidates:[{candidateId:'coast-early-market',outcome:'blocked',reasons:['结构相似度偏高'],similarity:.9,similarJourneyId:'4d1378e5'},{candidateId:'coast-flood-path',outcome:'blocked',reasons:['素材适用前提未成立']}]}}},cards:[],minutes:120,generatorConnected:true});
+ f.ctx.ui.confirm.mockResolvedValue(false);
+ await mountAlbum(f.ctx);await flush();
+ expect(f.ctx.root.textContent).toContain('普通重试不会换故事');
+ expect(f.ctx.root.textContent).toContain('coast-early-market');
+ expect(f.ctx.root.textContent).toContain('结构相似度 90%');
+ expect(f.ctx.root.textContent).toContain('coast-flood-path');
+ const regenerate=[...f.ctx.root.querySelectorAll('button')].find(b=>b.textContent==='换一组故事方向');
+ expect(regenerate).toBeTruthy();regenerate.click();await flush();await flush();
+ expect(f.ctx.invoke.mock.calls.filter(c=>c[0]==='regenerateStory')).toHaveLength(0);
+ f.ctx.ui.confirm.mockResolvedValue(true);
+ regenerate.click();await flush();await flush();
+ expect(f.ctx.invoke).toHaveBeenCalledWith('regenerateStory',['story-blocked']);
+ expect(f.ctx.invoke.mock.calls.filter(c=>c[0]==='retry')).toHaveLength(0);
+});
+it('本地复核已确定故事后显示继续入口，不再诱导换候选',async()=>{
+ const f=fixture();
+ f.setState({trip:{id:'story-ready',scene:'coast',status:'failed',startedAt:0,dueAt:0,error:'本地修复未完成：没有候选图',storyReady:true,failure:{kind:'story_blocked',stage:'story_review',message:'原候选失败',at:1}},cards:[],minutes:120,generatorConnected:true});
+ await mountAlbum(f.ctx);await flush();
+ expect([...f.ctx.root.querySelectorAll('button')].some(b=>b.textContent==='继续已通过的故事')).toBe(true);
+ expect([...f.ctx.root.querySelectorAll('button')].some(b=>b.textContent==='换一组故事方向')).toBe(false);
+});
 it('文案阶段明确反证失败时给出结束出口，不诱导无意义的同流程重试',async()=>{
  const f=fixture();
  f.setState({trip:{id:'note-conflict',scene:'coast',status:'failed',startedAt:0,dueAt:0,error:'两版短笺均未通过明确的图文反证检查',failure:{kind:'content_invalid',stage:'note',message:'两版短笺均未通过明确的图文反证检查',at:1}},cards:[],minutes:120,generatorConnected:true});

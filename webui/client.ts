@@ -3,7 +3,8 @@ import {STAMP_ART} from './stamp-art.ts';
 import type {WebUiPanelContext} from 'cortico/web/shared/client-panel.ts';
 
 interface Card {tripId:string;scene:string;title:string;note:string;completedAt:number;unread?:boolean;series?:{id:string;mark:string;nodeIndex:number;total:3};deliveryTier?:'degraded';degradedNotes?:Array<{soft:string;stage:string;detail:string}>;}
-interface Trip {id:string;scene:string;status:string;startedAt:number;dueAt:number;error?:string;phase?:string;failure?:{kind:string;stage?:string;message:string;at:number};}
+interface StoryFailureCandidate {candidateId:string;outcome:string;reasons:string[];similarity?:number;similarJourneyId?:string;}
+interface Trip {id:string;scene:string;status:string;startedAt:number;dueAt:number;error?:string;phase?:string;storyReady?:boolean;failure?:{kind:string;stage?:string;message:string;at:number;details?:{code?:string;candidates?:StoryFailureCandidate[]}};}
 interface Snapshot {journey?:{id:string;mark:string;phase:string;completed:number;nextNode:number|null;summary?:{status:string;error?:string;text?:string}}|null;cost?:{normalImageCost:number|null;maxImageCost:number|null;hostCost:string};readyForTravel?:boolean;trip:Trip|null;cards:Card[];minutes:number;generatorConnected:boolean;mailbox?:{unreadCount:number};mailboxWindow?:{phase:string;detail:string};}
 type SummaryPayload={status:string;error?:string;text?:string};
 type SummaryKind='loading'|'ready'|'running'|'failed'|'empty'|'missing'|'error';
@@ -51,7 +52,7 @@ export async function mountAlbum(ctx:WebUiPanelContext):Promise<void>{
   function remember(){ctx.memo.set('selected',selected);ctx.memo.set('flipped',flipped);}
   async function action(method:string,args:unknown[]=[]){
     if(busy||ctx.signal.aborted)return;revision++;busy=true;renderJourney();
-    try {data=await ctx.invoke<Snapshot>(method,args);if(method==='retrySummary')summaryCache.delete(String(args[0]));if(method==='start'||method==='startShort')travelMode=null;tell(method==='start'?'已经出发了，等它带一封来信回来。':method==='startShort'?'短途出发了，两小时后会带回一张明信片。':method==='cancel'?'这次先回家，下一段风景还在等它。':(method==='openMailbox'||method==='closeMailbox')?(data.mailboxWindow?.detail??'已请求打开桌面邮箱'):'已继续准备这封来信。');render();}
+    try {data=await ctx.invoke<Snapshot>(method,args);if(method==='retrySummary')summaryCache.delete(String(args[0]));if(method==='start'||method==='startShort')travelMode=null;tell(method==='start'?'已经出发了，等它带一封来信回来。':method==='startShort'?'短途出发了，两小时后会带回一张明信片。':method==='cancel'?'这次先回家，下一段风景还在等它。':method==='regenerateStory'?'会保留旧记录，再尝试一组新的故事方向。':(method==='openMailbox'||method==='closeMailbox')?(data.mailboxWindow?.detail??'已请求打开桌面邮箱'):'已继续准备这封来信。');render();}
     catch(error){if(!ctx.signal.aborted)tell(error instanceof Error?error.message:'操作暂时没有完成，请稍后再试。',true);}
     finally {busy=false;if(!ctx.signal.aborted)renderJourney();}
   }
@@ -69,12 +70,18 @@ export async function mountAlbum(ctx:WebUiPanelContext):Promise<void>{
   }
   async function localRepair(){
     if(!data?.trip||busy||ctx.signal.aborted)return;
-    if(!await ctx.ui.confirm({title:'先试一次本地修复？',body:'只重新读取已经保存的结果，不发起模型请求，也不生图、不消耗本阶段次数。本地结果仍然不够时，会回到这里再询问是否追加一次授权。'}))return;
+    if(!await ctx.ui.confirm({title:'先试一次本地修复？',body:'只重新读取并校验已经保存的故事结果，不重新生成候选、不发起模型请求、不生图，也不消耗本阶段次数。'}))return;
     await action('retryLocal',[data.trip.id]);
+  }
+  async function regenerateStory(){
+    if(!data?.trip||busy||ctx.signal.aborted)return;
+    if(!await ctx.ui.confirm({title:'换一组故事方向？',body:'会保留旧检查点，再执行最多一组方向、筛选、展开和完整评审，可能产生多次宿主文字用量；不会生图，也不会自动开始下一趟旅行。'}))return;
+    await action('regenerateStory',[data.trip.id]);
   }
   async function retry(){if(!data?.trip)return;const failure=data.trip.failure;
     if(failure?.kind==='policy_blocked'){tell('本轮内容被宿主模型策略拦截，重试同一阶段大概率仍会失败；已有来信仍可阅读，也可结束本次旅行。',true);return;}
     if(failure?.kind==='content_invalid'&&failure.stage==='note'){tell('这封短笺两版都因明确的图文反证未通过；图片和进度已保留，但重试同一流程不会产生新的文字结果，可以结束本次旅行。',true);return;}
+    if(failure?.kind==='story_blocked'&&!data.trip.storyReady){tell('普通重试只会复用原候选。请先做零调用本地复核；需要新故事时选择「换一组故事方向」。',true);return;}
     let grantId:string|undefined;
     if(failure?.kind==='budget_exhausted'){
       let grant:{grantId:string;kind:string;message:string};
@@ -95,7 +102,7 @@ export async function mountAlbum(ctx:WebUiPanelContext):Promise<void>{
       title.textContent=failed?'这次旅行没走完':inTravel?'正在远方旅行':t!.status==='awaiting_service'?'旅途到了，等来信启程':'正在把旅途装进信里';
       if(failed){
         const kind=t!.failure?.kind;
-        sub.textContent='尚未收到这封来信；已保存的进度、候选图和已有收藏都还在。'+(kind==='budget_exhausted'?'本阶段调用额度已用完。先点「先试本地修复」只会重读已保存的结果，不产生调用；本地结果不够时再决定是否追加一次授权。':kind==='policy_blocked'?'本轮内容被宿主模型策略拦截，重试同一阶段大概率仍会失败。':kind==='content_invalid'&&t!.failure?.stage==='note'?'两版短笺都没有通过明确的图文反证检查；图片已保留，但重试同一文字流程不会产生新的结果。':kind==='transient'?'像是临时服务问题，可以稍后再试。':'可以直接再试一次，问题未解决时会保留原进度。');
+        sub.textContent='尚未收到这封来信；已保存的进度、候选图和已有收藏都还在。'+(kind==='story_blocked'?(t!.storyReady?'本地复核已经确定了一份可交付故事，现在可以继续后面的制作。':'这一组故事候选都没有通过。普通重试不会换故事；可以先做零调用本地复核，仍无可用候选时再明确换一组方向。'):kind==='budget_exhausted'?'本阶段调用额度已用完。先点「先试本地修复」只会重读已保存的结果，不产生调用；本地结果不够时再决定是否追加一次授权。':kind==='policy_blocked'?'本轮内容被宿主模型策略拦截，重试同一阶段大概率仍会失败。':kind==='content_invalid'&&t!.failure?.stage==='note'?'两版短笺都没有通过明确的图文反证检查；图片已保留，但重试同一文字流程不会产生新的结果。':kind==='transient'?'像是临时服务问题，可以稍后再试。':'可以直接再试一次，问题未解决时会保留原进度。');
       }else{
         sub.textContent=inTravel?'预计 '+new Date(t!.dueAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' 归来，明信片将在旅途中准备。':t!.status==='awaiting_service'?'请先在扩展配置中连接云端生成服务。':'明信片和短笺准备好后，会自动收进下面的收藏册。';
         const preparation:Record<string,string>={story_directions:'正在整理旅途方向',story_selection:'正在核对方向与素材',story_expand:'正在展开旅途故事',story_review:'正在核对故事内容'};
@@ -103,11 +110,13 @@ export async function mountAlbum(ctx:WebUiPanelContext):Promise<void>{
       }
       if(failed){
         const spent=t!.failure?.kind==='budget_exhausted';
-        if(spent)controls.append(button('先试本地修复（不产生调用）',localRepair,'pc-button pc-primary'),button('重试本阶段',retry),button('重新核查本地结果',requalify),button('结束本次旅行',cancel));
+        if(t!.failure?.kind==='story_blocked'&&t!.storyReady)controls.append(button('继续已通过的故事',retry,'pc-button pc-primary'),button('重新核查本地结果',requalify),button('结束本次旅行',cancel));
+        else if(t!.failure?.kind==='story_blocked')controls.append(button('先核验已保存候选（不产生调用）',localRepair,'pc-button pc-primary'),button('换一组故事方向',regenerateStory),button('重新核查本地结果',requalify),button('结束本次旅行',cancel));
+        else if(spent)controls.append(button('先试本地修复（不产生调用）',localRepair,'pc-button pc-primary'),button('重试本阶段',retry),button('重新核查本地结果',requalify),button('结束本次旅行',cancel));
         else controls.append(button('重试本阶段',retry,'pc-button pc-primary'),button('重新核查本地结果',requalify),button('结束本次旅行',cancel));
       }
       else controls.append(button('先回家',cancel));
-      if(t!.error){const info=el('details','pc-error-details');info.append(el('summary','','查看原因'),el('p','',t!.error));text.append(info);}
+      if(t!.error){const info=el('details','pc-error-details');info.append(el('summary','','查看原因'),el('p','',t!.error));for(const candidate of t!.failure?.details?.candidates??[]){const similarity=typeof candidate.similarity==='number'?'；结构相似度 '+Math.round(candidate.similarity*100)+'%'+(candidate.similarJourneyId?'（历史 '+candidate.similarJourneyId+'）':''):'';const reasons=candidate.reasons.length?candidate.reasons.join('；'):candidate.outcome;info.append(el('p','pc-muted',candidate.candidateId+'：'+reasons+similarity));}text.append(info);}
     }else{
       const continuation=data.journey?.phase==='waiting_continue';
       title.textContent=continuation?'继续这段小旅程':'让它去远方走走';

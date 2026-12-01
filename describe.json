@@ -291,7 +291,7 @@
     },
     {
       "name": "postcard_retry",
-      "description": "Manually retry a failed trip only after the user requests it. Prefer localOnly first: it re-reads only saved work, spends no budget and makes no network call. A paid retry of an exhausted stage needs a separately confirmed grant; this tool cannot grant one. For an uncertain image outcome, set confirmUnknownOutcome only after the user has explicitly confirmed checking the previous result and possible charge.",
+      "description": "Manually retry a failed trip only after the user requests it. Prefer localOnly first: it re-reads only saved work, spends no budget and makes no network call. A paid retry of an exhausted stage needs a separately confirmed grant; this tool cannot grant one. When every story candidate was rejected, ordinary retry reuses the same candidates; set regenerateStory only after the user explicitly asks for a new story batch. For an uncertain image outcome, set confirmUnknownOutcome only after the user has explicitly confirmed checking the previous result and possible charge.",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -307,6 +307,10 @@
           "localOnly": {
             "type": "boolean",
             "description": "True to only re-read saved results: no model call, no image request, no budget consumed. Use before asking for any paid retry."
+          },
+          "regenerateStory": {
+            "type": "boolean",
+            "description": "True only when the user explicitly asks to discard the rejected candidate batch and run one new bounded story-planning batch. May cost several text requests; never generates images by itself."
           }
         },
         "required": [

@@ -8,7 +8,7 @@ import { zipSync,strToU8 } from 'fflate';
 import {collectionSceneLabel,type Card,type Scene,type TravelService,type Trip} from './travel.ts';
 import {qualifyLocalRecovery} from './recovery-audit.ts';
 
-export type PublicTrip=Omit<Trip,'generation'|'sceneSnapshot'|'shortPlan'|'plannerVersion'>;
+export type PublicTrip=Omit<Trip,'generation'|'sceneSnapshot'|'shortPlan'|'plannerVersion'|'storyRevision'|'regenerateStory'>;
 export type PublicCard=Pick<Card,'tripId'|'scene'|'title'|'note'|'completedAt'|'sceneLabel'|'series'>&{deliveryTier?:'degraded';degradedNotes?:Array<{soft:string;stage:string;detail:string}>};
 export interface PanelSnapshot { journey?:ReturnType<TravelService['journeyStatus']>;trip:PublicTrip|null; cards:Array<PublicCard&{unread?:boolean}>; mailbox?:MailboxSnapshot; mailboxWindow?:MailboxWindowState; minutes:number; generatorConnected:boolean; }
 export function tripView(trip:Trip|null):PublicTrip|null {if(!trip)return null;const {generation,sceneSnapshot,shortPlan,plannerVersion,...view}=trip;return view;}
@@ -37,6 +37,7 @@ export class PostcardPanel {
       case 'grantRetry': return this.service.grantRetry(String(args[0]));
       case 'retry': this.service.retry(String(args[0]),args[1]===true,typeof args[2]==='string'?args[2]:undefined);return this.snapshot();
       case 'retryLocal': this.service.retry(String(args[0]),false,undefined,{localOnly:true});return this.snapshot();
+      case 'regenerateStory': this.service.regenerateStory(String(args[0]));return this.snapshot();
       case 'image': case 'thumbnail': case 'png': case 'zip': {
         const id=String(args[0]);const record=this.service.store.card(id);if(!record)throw new Error('找不到这份已完成的来信');
         const image=readFileSync(join(this.service.store.collection,id,'postcard.png'));
