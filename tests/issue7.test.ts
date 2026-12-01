@@ -19,8 +19,9 @@ afterEach(async()=>{await service?.close();service=undefined;});
 
 function reviewFor(plan:any,history:string[],materials:any[],decision='accept',ruleIssues:string[]=[],present=false){
  const incompatibleConditions=materials.flatMap(material=>(material.incompatibleConditions??[]).map((condition:string)=>({motifId:material.id,condition,present,evidence:present?'受控测试中明确出现':'受控测试核对全部节点未出现'})));
+ const prerequisites=materials.flatMap(material=>(material.applicability?.prerequisites??[]).map((prerequisite:string)=>({motifId:material.id,prerequisite,status:'satisfied',nodeIndex:1,evidence:plan.nodes[0].event,reason:'受控评审确认该节点证据直接支持前提'})));
  return {candidateId:plan.id,candidateVersion:plan.version,historyIds:history,ruleIssues,decision,
-  applicabilityReview:{issues:present?['受控测试禁用条件出现']:[],incompatibleConditions},
+  applicabilityReview:{issues:present?['受控测试禁用条件出现']:[],prerequisites,incompatibleConditions},
   ratings:dimensions.map(dimension=>({dimension,score:dimension==='novelty'&&!history.length?null:2,reason:'离线受控评分'}))};
 }
 
@@ -29,11 +30,12 @@ function issueTransport(options:{rejectFirstBatch:boolean}){
  return vi.fn<Transport>(async(kind,request)=>{
   if(kind!=='text')throw Error('离线测试禁止生图');
   const label=(request.__postcardTask as any).label,data=payload(request),batch=Number(data.batch??0);
-  if(label.endsWith('-directions'))return response({directions:templates.map((template:any,index:number)=>({id:template.id,motive:template.motive.desire,chain:(data.nodeCount===1?template.nodes.slice(0,1):template.nodes).map((node:any)=>node.event+'，'+node.action+'，'+node.payoff),motifIds:[data.materials[index].id],development:template.signature.development,ending:template.signature.ending}))});
+  if(label.endsWith('-directions'))return response({directions:templates.map((template:any,index:number)=>({id:template.id,motive:template.motive.desire,chain:(data.nodeCount===1?template.nodes.slice(0,1):template.nodes).map((node:any)=>node.event+'，'+node.action+'，'+node.payoff+(batch?('，新批次'+batch):'')),motifIds:[data.materials[index].id],development:template.signature.development,ending:template.signature.ending}))});
   if(label.endsWith('-selection'))return response({assessments:data.directions.map((direction:any)=>({directionId:direction.id,accepted:true,issues:[],reason:'离线方向可用'})),rankedIds:data.directions.slice(0,2).map((direction:any)=>direction.id)});
   if(/-expand-\d+$/.test(label)){
    const material=data.materials[0],plan=structuredClone(templates.find((template:any)=>template.id===data.direction.id));
    plan.motifIds=[material.id];plan.nodes=plan.nodes.slice(0,data.nodeCount);
+   if(batch)plan.nodes.forEach((node:any,index:number)=>{node.event+='（新批次'+batch+'事件'+index+'）';node.action+='（新批次'+batch+'行动'+index+'）';node.payoff+='（新批次'+batch+'收获'+index+'）';});
    plan.grounding=plan.grounding.slice(0,data.nodeCount).map((grounding:any,index:number)=>({...grounding,motifId:material.id,prerequisiteEvidence:(material.applicability?.prerequisites??[]).map((prerequisite:string)=>({prerequisite,nodeIndex:index+1,evidence:plan.nodes[index].event}))}));
    return response({plan});
   }
@@ -55,7 +57,7 @@ it('高结构相似度只降级，规则问题与完全相同节点链仍阻断'
  expect(assessCandidate(blocked,plan,[{id:'prior',signature:plan.signature}],3).tier).toBeNull();
  const exact=assessCandidate(review,plan,[{id:'prior',signature:{...plan.signature,development:'different'},nodeFingerprint:storyNodeFingerprint(plan)}],3);
  expect(exact.tier).toBeNull();
- expect(exact.blockedReasons[0]).toContain('完全相同');
+ expect(exact.blockedReasons[0]).toContain('DUPLICATE_HISTORY');
 });
 
 it('v3逐项要求素材前提的节点原文证据，并可逐项检查禁用条件',()=>{
@@ -67,10 +69,10 @@ it('v3逐项要求素材前提的节点原文证据，并可逐项检查禁用�
  expect(()=>validateMaterialApplicability(missing,[material],3)).toThrow('没有在本节点材料映射中给出证据');
  const invented=structuredClone(plan);invented.grounding![0].prerequisiteEvidence![0].evidence='故事里没有写过的遮雨棚';
  expect(()=>validateMaterialApplicability(invented,[material],3)).toThrow('不能由模型自行概括或补造');
- const review={reviews:[{candidateId:plan.id,applicabilityReview:{issues:[],incompatibleConditions:[{motifId:material.id,condition:material.incompatibleConditions[0],present:false,evidence:'三个节点均未出现雷暴或暴雨预警'}]}}]};
+ const review={reviews:[{candidateId:plan.id,applicabilityReview:{issues:[],prerequisites:material.applicability.prerequisites.map((prerequisite:string)=>({motifId:material.id,prerequisite,status:'satisfied',nodeIndex:1,evidence:plan.nodes[0].event,reason:'受控评审确认证据支持前提'})),incompatibleConditions:[{motifId:material.id,condition:material.incompatibleConditions[0],present:false,evidence:'三个节点均未出现雷暴或暴雨预警'}]}}]};
  expect(validateReviewApplicability(review,plan,[material])).toEqual([]);
  review.reviews[0].applicabilityReview.incompatibleConditions[0].present=true;
- expect(validateReviewApplicability(review,plan,[material])[0]).toContain('禁用条件');
+ expect(validateReviewApplicability(review,plan,[material])[0]).toContain('INCOMPATIBLE_CONDITION_PRESENT');
  const omitted=structuredClone(review);omitted.reviews[0].applicabilityReview.incompatibleConditions=[];
  expect(()=>validateReviewApplicability(omitted,plan,[material])).toThrow('没有被核对');
 });
@@ -106,7 +108,7 @@ it('v3被拒后保留决策证据；普通重试不换候选，显式换一组�
   expect(failed.status).toBe('failed');
   expect(failed.failure).toMatchObject({kind:'story_blocked',stage:'story_review',details:{code:'NO_USABLE_STORY_CANDIDATE'}});
   expect(failed.failure!.details!.candidates).toHaveLength(2);
-  expect(failed.failure!.details!.candidates![0].reasons[0]).toContain('受控候选均被拒绝');
+  expect(failed.failure!.details!.candidates![0]).toMatchObject({code:'STORY_REVIEW_REJECTED',summary:'独立故事评审未接受该候选'});
   const taskDir=join(root,'journey-tasks',trip.series!.id);
   expect(existsSync(join(taskDir,'story-decisions-0.json'))).toBe(true);
   expect(()=>service!.retry(trip.id)).toThrow('换一组故事方向');

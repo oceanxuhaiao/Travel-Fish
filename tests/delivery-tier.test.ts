@@ -52,7 +52,7 @@ it('历史结构相似度达到0.8时保留可交付候选并记录S2；规则�
  const blockedReview={reviews:[reviewFor(plan.id,plan.version,history,{decision:'accept',ruleIssues:['素材前提不成立']})]};
  expect(assessCandidate(blockedReview,plan,[{id:'prior-journey',signature:plan.signature}],3).blockedReasons).toEqual(['素材前提不成立']);
  const exact=assessCandidate(review,plan,[{id:'prior-journey',signature:{...plan.signature,development:'different'},nodeFingerprint:storyNodeFingerprint(plan)}],3);
- expect(exact.tier).toBeNull();expect(exact.blockedReasons[0]).toContain('完全相同');
+ expect(exact.tier).toBeNull();expect(exact.blockedReasons[0]).toContain('DUPLICATE_HISTORY');
 });
 
 function open(){const root=mkdtempSync(join(tmpdir(),'delivery-tier-'));const service=new TravelService(new TravelStore(root),vi.fn(async()=>{throw Error('不得生图');}),()=>1000,true,120,'staged-v2');service.open();return {root,service};}

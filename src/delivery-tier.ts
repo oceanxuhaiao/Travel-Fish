@@ -1,4 +1,5 @@
 import type {StoryPlan} from './journey-types.ts';
+import {nodeFingerprintHash} from './story-failure.ts';
 
 /** Bumped when the wording or set of soft items changes, so old notes are never silently reinterpreted. */
 export const DELIVERY_TIER_VERSION='delivery-tier-v2';
@@ -7,7 +8,7 @@ export type SoftItem='S1'|'S2'|'S3';
 export interface DegradedNote {soft:SoftItem;stage:string;detail:string;dimension?:string;score?:number;similarity?:number;similarJourneyId?:string;}
 export interface DeliveryTier {tier:'standard'|'degraded';notes:DegradedNote[];}
 export interface ReviewTier {accepted:string[];degraded:Array<{candidateId:string;notes:DegradedNote[]}>;blocked:Array<{candidateId:string;reasons:string[]}>;}
-export interface HistorySignature {id:string;signature:StoryPlan['signature'];nodeFingerprint?:string;}
+export interface HistorySignature {id:string;signature:StoryPlan['signature'];nodeFingerprint?:string;nodeHash?:string;}
 export interface CandidateTier {
  tier:DeliveryTier|null;
  blockedReasons:string[];
@@ -65,8 +66,9 @@ export function structureSimilarity(a:StoryPlan['signature'],b:StoryPlan['signat
 
 export function structureSimilarityNote(score:number,journeyId:string):DegradedNote {
  const percent=Math.round(score*100);
+ const previous=journeyId.startsWith('previous-batch:');
  return {soft:'S2',stage:'story-structure',dimension:'novelty',similarity:score,similarJourneyId:journeyId,
-  detail:'与历史系列 '+journeyId+' 的结构相似度约为 '+percent+'%；来源、事件行动结果和其余质量维度已另行通过，按可接受瑕疵交付，不宣称首次即完全新颖。'};
+  detail:(previous?'与上一批被拒候选的结构相似度约为 ':'与历史系列 '+journeyId+' 的结构相似度约为 ')+percent+'%；来源、事件行动结果和其余质量维度已另行通过，按可接受瑕疵交付，不宣称首次即完全新颖。'};
 }
 
 /**
@@ -85,9 +87,12 @@ export function assessCandidate(
  const tiering=assessStoryReview(one,[plan]);
  const blocked=tiering.blocked[0]?.reasons??[];
  if(blocked.length||extraBlocked.length)return {tier:null,blockedReasons:[...extraBlocked,...blocked]};
- const fingerprint=storyNodeFingerprint(plan);
- const exact=history.find(item=>item.nodeFingerprint===fingerprint);
- if(exact)return {tier:null,blockedReasons:['与历史系列 '+exact.id+' 的事件、行动与收获链完全相同；只有可见文字区分，不能按普通成品放行']};
+ const fingerprint=storyNodeFingerprint(plan),fingerprintHash=nodeFingerprintHash(plan);
+ const exact=history.find(item=>item.nodeHash===fingerprintHash||item.nodeFingerprint===fingerprint);
+ if(exact){
+  const code=exact.id.startsWith('previous-batch:')?'DUPLICATE_PREVIOUS_BATCH':'DUPLICATE_HISTORY';
+  return {tier:null,blockedReasons:[code+'：'+exact.id]};
+ }
  const similarities=history.map(item=>({journeyId:item.id,score:structureSimilarity(plan.signature,item.signature)}));
  const best=similarities.sort((a,b)=>b.score-a.score)[0];
  const reviewedNotes=tiering.degraded.find(item=>item.candidateId===plan.id)?.notes??[];

@@ -107,10 +107,27 @@ export function validateReviewApplicability(review:any,plan:StoryPlan,materials:
  const body=Array.isArray(review?.reviews)?review.reviews.find((item:any)=>item?.candidateId===plan.id):null;
  if(!body)throw new OutputValidationError('reviews','包含当前候选 '+plan.id+' 的评审','适用性评审缺少当前候选');
  const compatibility=body.applicabilityReview;
- if(!compatibility||typeof compatibility!=='object'||Array.isArray(compatibility))throw new OutputValidationError('reviews.applicabilityReview','{issues:字符串数组,incompatibleConditions:数组}','v3评审缺少适用性结论');
+ if(!compatibility||typeof compatibility!=='object'||Array.isArray(compatibility))throw new OutputValidationError('reviews.applicabilityReview','{issues,prerequisites,incompatibleConditions}','v3评审缺少适用性结论');
  if(!Array.isArray(compatibility.issues)||compatibility.issues.some((item:any)=>typeof item!=='string'||!item.trim()||item.length>300))throw new OutputValidationError('reviews.applicabilityReview.issues','字符串数组；无问题用[]','适用性问题须逐条说明，或明确为空');
+ if(!Array.isArray(compatibility.prerequisites))throw new OutputValidationError('reviews.applicabilityReview.prerequisites','数组；逐项覆盖全部素材适用前提','缺少适用前提语义核对');
  if(!Array.isArray(compatibility.incompatibleConditions))throw new OutputValidationError('reviews.applicabilityReview.incompatibleConditions','数组；逐项覆盖所有禁用条件','缺少禁用条件核对');
  const byId=new Map(materials.map(material=>[material.id,material]));
+ const prerequisiteActual=new Map<string,Map<string,any>>();
+ compatibility.prerequisites.forEach((item:any,index:number)=>{
+  const path='reviews.applicabilityReview.prerequisites['+index+']';
+  if(!item||typeof item.motifId!=='string'||!byId.has(item.motifId))throw new OutputValidationError(path+'.motifId','所选素材ID','适用前提引用了未提供的素材');
+  if(typeof item.prerequisite!=='string'||!item.prerequisite.trim())throw new OutputValidationError(path+'.prerequisite','非空前提原文','适用前提必须逐字复制素材条件');
+  if(!['satisfied','unsatisfied','uncertain'].includes(item.status))throw new OutputValidationError(path+'.status','satisfied|unsatisfied|uncertain','适用前提状态不合法');
+  if(!Number.isInteger(item.nodeIndex)||item.nodeIndex<1||item.nodeIndex>plan.nodes.length)throw new OutputValidationError(path+'.nodeIndex','1至'+plan.nodes.length+'的整数','适用前提必须关联本故事的具体节点');
+  if(typeof item.evidence!=='string'||!item.evidence.trim()||[...item.evidence].length>300)throw new OutputValidationError(path+'.evidence','1至300字符的节点原文片段','适用前提核对须给出节点中的真实证据');
+  if(!narrativeOf(plan.nodes[item.nodeIndex-1]).includes(item.evidence.trim()))throw new OutputValidationError(path+'.evidence','所指向节点文字中的逐字片段','适用前提证据不能来自其他节点、来源描述或模型补写');
+  if(typeof item.reason!=='string'||!item.reason.trim()||item.reason.length>240)throw new OutputValidationError(path+'.reason','1至240字符的语义核对理由','适用前提须说明证据为何支持或无法支持该条件');
+  const material=byId.get(item.motifId),required=material.applicability?.prerequisites;
+  if(!Array.isArray(required)||!required.includes(item.prerequisite))throw new OutputValidationError(path+'.prerequisite','只能逐字复制：'+(required??[]).join(' / '),'不能新增素材未声明的适用前提');
+  const perMaterial=prerequisiteActual.get(item.motifId)??new Map<string,any>();
+  if(perMaterial.has(item.prerequisite))throw new OutputValidationError(path+'.prerequisite','每项适用前提只出现一次','适用前提核对重复');
+  perMaterial.set(item.prerequisite,item);prerequisiteActual.set(item.motifId,perMaterial);
+ });
  const actual=new Map<string,Map<string,any>>();
  compatibility.incompatibleConditions.forEach((item:any,index:number)=>{
   const path='reviews.applicabilityReview.incompatibleConditions['+index+']';
@@ -124,14 +141,23 @@ export function validateReviewApplicability(review:any,plan:StoryPlan,materials:
   if(perMaterial.has(item.condition))throw new OutputValidationError(path+'.condition','每项禁用条件只出现一次','禁用条件核对重复');
   perMaterial.set(item.condition,item);actual.set(item.motifId,perMaterial);
  });
- const issues=[...compatibility.issues];
+ const issues:string[]=[];
  for(const motifId of new Set(plan.grounding?.map(item=>item.motifId)??[])){
-  const material=byId.get(motifId),required=material?.incompatibleConditions??[],checked=actual.get(motifId)??new Map<string,any>();
+  const material=byId.get(motifId),requiredPrerequisites=material?.applicability?.prerequisites??[],prerequisiteChecks=prerequisiteActual.get(motifId)??new Map<string,any>();
+  for(const prerequisite of requiredPrerequisites){
+   const item=prerequisiteChecks.get(prerequisite);
+   if(!item)throw new OutputValidationError('reviews.applicabilityReview.prerequisites','逐项覆盖 '+motifId+'：'+requiredPrerequisites.join(' / '),'适用前提“'+prerequisite+'”没有语义核对');
+   if(item.status!=='satisfied')issues.push('PREREQUISITE_UNSATISFIED：'+motifId);
+  }
+  const required=material?.incompatibleConditions??[],checked=actual.get(motifId)??new Map<string,any>();
   for(const condition of required){
    const item=checked.get(condition);
    if(!item)throw new OutputValidationError('reviews.applicabilityReview.incompatibleConditions','逐项覆盖 '+motifId+'：'+required.join(' / '),'禁用条件“'+condition+'”没有被核对');
-   if(item.present)issues.push(motifId+'：禁用条件“'+condition+'”出现：'+item.evidence);
+   if(item.present)issues.push('INCOMPATIBLE_CONDITION_PRESENT：'+motifId);
   }
  }
+ const used=new Set(plan.grounding?.map(item=>item.motifId)??[]);
+ for(const motifId of [...prerequisiteActual.keys(),...actual.keys()])if(!used.has(motifId))throw new OutputValidationError('reviews.applicabilityReview','只覆盖本故事实际使用的素材','适用性评审包含了未使用的素材');
+ if(compatibility.issues.length)issues.push('STORY_REVIEW_REJECTED：applicabilityReview');
  return issues;
 }

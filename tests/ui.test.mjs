@@ -229,7 +229,7 @@ it('额度耗尽时先给零调用本地修复入口，确认后只派发retryLo
 });
 it('故事候选全部失败时显示逐候选原因；取消不换故事，确认后只调用regenerateStory',async()=>{
  const f=fixture();
- f.setState({trip:{id:'story-blocked',scene:'coast',status:'failed',startedAt:0,dueAt:0,error:'首选与备用故事未通过完整评审',storyReady:false,failure:{kind:'story_blocked',stage:'story_review',message:'首选与备用故事未通过完整评审',at:1,details:{code:'NO_USABLE_STORY_CANDIDATE',candidates:[{candidateId:'coast-early-market',outcome:'blocked',reasons:['结构相似度偏高'],similarity:.9,similarJourneyId:'4d1378e5'},{candidateId:'coast-flood-path',outcome:'blocked',reasons:['素材适用前提未成立']}]}}},cards:[],minutes:120,generatorConnected:true});
+ f.setState({trip:{id:'story-blocked',scene:'coast',status:'failed',startedAt:0,dueAt:0,error:'首选与备用故事未通过完整评审',storyReady:false,failure:{kind:'story_blocked',stage:'story_review',message:'首选与备用故事未通过完整评审',at:1,details:{code:'NO_USABLE_STORY_CANDIDATE',candidates:[{candidateId:'coast-early-market',outcome:'blocked',code:'SIMILARITY_DEGRADED',summary:'与近期故事结构相似，按普通成品降级',similarity:.9,similarJourneyId:'4d1378e5'},{candidateId:'coast-flood-path',outcome:'blocked',code:'PREREQUISITE_UNSATISFIED',summary:'素材适用前提没有得到独立评审确认'}]}}},cards:[],minutes:120,generatorConnected:true});
  f.ctx.ui.confirm.mockResolvedValue(false);
  await mountAlbum(f.ctx);await flush();
  expect(f.ctx.root.textContent).toContain('普通重试不会换故事');

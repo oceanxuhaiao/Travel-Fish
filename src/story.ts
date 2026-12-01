@@ -13,13 +13,14 @@ import {DELIVERY_TIER_VERSION,assessCandidate,structureSimilarity,storyNodeFinge
 import {selectMaterialPool,MATERIAL_GUIDANCE} from './materials.ts';
 import {checkpointPrompt,StoryCheckpointError} from './story-checkpoint.ts';
 import {stagedPlanning,planningMaterials} from './staged-planning.ts';
+import {classifyStoryIssue,codeSummary,directionHash,nodeFingerprintHash,safeChainSummary,sanitizeStoryText,type PreviousBatchSummary,type StoryBatchCandidate,type StoryFailureDetail} from './story-failure.ts';
 
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const textHash=(value:string)=>createHash('sha256').update(value).digest('hex');
 const words=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string'&&x.trim().length>0);
 const text=(v:unknown,max=1000):v is string=>typeof v==='string'&&!!v.trim()&&v.length<=max;
 const DIMENSIONS=['detail','agency','connection','standalone_payoff','visual','novelty','naturalness'];
-const historyForModel=(history:HistorySignature[])=>history.map(({nodeFingerprint,...item})=>item);
+const historyForModel=(history:HistorySignature[])=>history.map(({nodeFingerprint,nodeHash,...item})=>item);
 /** Which trip this run belongs to, and whether it may only re-read saved work. Passed down, never inferred from an id. */
 type StoryRun={tripId:string;localOnly:boolean;/** The grant this pass spends, stamped on the checkpoint so a restart can tell whether this call was dispatched. */grant?:string};
 const VOCAB:Record<string,string[]>={motive:['taste','learn_action','understand_place','watch_details','rest','meet_routine','try_route','keep_wish'],development:['preference_compare','skill_practice','question_follow','perspective_compare','route_learning','relationship_revisit','expectation_adjust','deliberate_pause','weather_detour'],links:['memory','question','skill','preference','route','relationship','object','feeling'],ending:['choose_preference','apply_skill','recognize_detail','leave_question','accept_regret','familiar_greeting','rest_content'],activities:['choose_food','eat','observe','ask','walk','rest','compare','practice','ride','greet']};
@@ -84,6 +85,63 @@ export class StoryEngine {
  private markStoryReady(tripId:string){
   const state=this.service.store.snapshot(),trip=state.trips.find(item=>item.id===tripId);
   if(trip&&trip.storyReady!==true){trip.storyReady=true;this.service.store.save(state);}
+ }
+ private previousBatch(folder:string,batch:number):PreviousBatchSummary|null{
+  if(batch<=0)return null;
+  const file=join(folder,'story-decisions-'+(batch-1)+'.json');
+  if(!existsSync(file))return null;
+  try{
+   const value=JSON.parse(readFileSync(file,'utf8'));
+   const source=Array.isArray(value?.candidates)?value.candidates:[];
+   const candidates:StoryBatchCandidate[]=source.slice(0,4).map((item:any,index:number)=>{
+    const reasons=Array.isArray(item?.reasons)?item.reasons:[];
+    const safeReasons=(value?.schema>=2&&typeof item?.code==='string'?[item.code]:reasons.length?reasons:[item?.code??'STORY_REVIEW_REJECTED']).map(classifyStoryIssue);
+    const code=typeof item?.code==='string'&&value?.schema>=2?item.code:safeReasons[0].code;
+    return {
+     candidateId:/^[A-Za-z0-9._:-]{1,80}$/.test(String(item?.candidateId??''))?String(item.candidateId):'candidate-'+(index+1),
+     outcome:['blocked','degraded','accepted'].includes(item?.outcome)?item.outcome:'blocked',
+     code,
+     summary:sanitizeStoryText(item?.summary,140)||codeSummary(code),
+     ...(typeof item?.similarity==='number'?{similarity:item.similarity}:{}),
+     ...(typeof item?.similarJourneyId==='string'?{similarJourneyId:sanitizeStoryText(item.similarJourneyId,80)}:{}),
+     motifIds:Array.isArray(item?.motifIds)?item.motifIds.filter((id:any)=>typeof id==='string').slice(0,3).map((id:string)=>sanitizeStoryText(id,80)):[],
+     ...(typeof item?.directionHash==='string'&&/^[a-f0-9]{64}$/.test(item.directionHash)?{directionHash:item.directionHash}:{}),
+     ...(typeof item?.nodeHash==='string'&&/^[a-f0-9]{64}$/.test(item.nodeHash)?{nodeHash:item.nodeHash}:{}),
+     chain:Array.isArray(item?.chain)?item.chain.slice(0,3).map((line:any)=>sanitizeStoryText(line,180)):[],
+     ...(item?.signature&&typeof item.signature==='object'&&!Array.isArray(item.signature)?{signature:item.signature}:{}),
+    };
+   });
+   return {batch:Number.isInteger(value?.batch)?value.batch:batch-1,candidates};
+  }catch{return null;}
+ }
+ private assessmentHistory(history:HistorySignature[],previous:PreviousBatchSummary|null):HistorySignature[]{
+  if(!previous)return history;
+  const rejected=previous.candidates.filter(item=>item.outcome==='blocked'&&item.nodeHash).map(item=>({
+   id:'previous-batch:'+item.candidateId,
+   signature:item.signature??{motive:'taste',development:'expectation_adjust',changeMechanisms:['previous_batch'],links:['memory'],objects:[],ending:'leave_question',activities:['walk'],compositions:[]},
+   nodeHash:item.nodeHash,
+  }));
+  return [...history,...rejected];
+ }
+ private safeDecision(candidate:StoryPlan,outcome:'blocked'|'degraded'|'accepted',reasons:string[],similarity?:{score:number;journeyId:string},direction?:{chain:string[]}):StoryBatchCandidate{
+  const classified=reasons.map(classifyStoryIssue),unique=[...new Map(classified.map(item=>[item.code,item])).values()];
+  if(!unique.length)unique.push(classifyStoryIssue('STORY_REVIEW_REJECTED'));
+  return {
+   candidateId:sanitizeStoryText(candidate.id,80),
+   outcome,
+   code:unique[0].code,
+   summary:unique.slice(0,2).map(item=>item.summary).join('；'),
+   ...(similarity?{similarity:similarity.score,similarJourneyId:sanitizeStoryText(similarity.journeyId,80)}:{}),
+   motifIds:candidate.motifIds.slice(0,3).map(id=>sanitizeStoryText(id,80)),
+   ...(direction?{directionHash:directionHash(direction.chain)}:{}),
+   nodeHash:nodeFingerprintHash(candidate),
+   chain:safeChainSummary(candidate),
+   signature:candidate.signature,
+  };
+ }
+ private publicDecision(decision:StoryBatchCandidate):StoryFailureDetail{
+  const {candidateId,outcome,code,summary,similarity,similarJourneyId}=decision;
+  return {candidateId,outcome,code,summary,...(similarity!==undefined?{similarity}:{}),...(similarJourneyId?{similarJourneyId}:{})};
  }
  /** Degradation is recorded next to the plan, keyed by its hash, so a changed plan can never inherit an old note. */
  private tierFile(owner:string){return join(this.service.store.root,'journey-tasks',owner,'delivery-tier.json');}
@@ -189,7 +247,7 @@ export class StoryEngine {
   if(j.plannerVersion)throw new PipelineError('未知故事规划版本；保留原记录，不混用缓存','content_invalid');
   const library=JSON.parse(readFileSync(this.materialFile,'utf8'));
   let pool=selectMaterialPool(library,id,trip.scene);
-  let history=(this.service.store.snapshot().journeys??[]).filter(h=>h.id!==id&&h.plan).slice(-8).map(h=>({id:h.id,stage:'selected_plan',signature:h.plan!.signature,nodeFingerprint:storyNodeFingerprint(h.plan!)}));
+  let history=(this.service.store.snapshot().journeys??[]).filter(h=>h.id!==id&&h.plan).slice(-8).map(h=>({id:h.id,stage:'selected_plan',signature:h.plan!.signature,nodeFingerprint:storyNodeFingerprint(h.plan!),nodeHash:nodeFingerprintHash(h.plan!)}));
   const materialDir=join(this.service.store.root,'journey-tasks',id);mkdirSync(materialDir,{recursive:true});const materialFile=join(materialDir,'materials.json');
   if(existsSync(materialFile)){const saved=JSON.parse(readFileSync(materialFile,'utf8'));pool=saved.pool;history=saved.history;}
   else {pool=pool.map((m:any)=>({...m,caution:library.provenance.find((p:any)=>p.motifId===m.id)?.adaptationCaution}));atomicJson(materialFile,{version:library.version,pool,history});}
@@ -216,7 +274,7 @@ export class StoryEngine {
  private async planStaged(trip:Readonly<Trip>,signal:AbortSignal,nodeCount:number,version:'staged-v2'|'staged-v3'):Promise<StoryPlan>{
   const owner=trip.series?.id??trip.id,folder=join(this.service.store.root,'journey-tasks',owner);mkdirSync(folder,{recursive:true});
   const currentJourney=trip.series?this.journey(trip.series.id):undefined;
-  const batch=Math.max(0,trip.storyRevision??currentJourney?.storyRevision??0);
+  const batch=Math.max(0,trip.storyRevision??0,currentJourney?.storyRevision??0);
   const run:StoryRun={tripId:trip.id,localOnly:trip.localRetry===true,...(trip.grantRef?{grant:trip.grantRef}:{})};
   const file=join(folder,version.replace('staged-','')+'-materials.json');let frozen:any;
   if(existsSync(file)){
@@ -229,35 +287,48 @@ export class StoryEngine {
     const provenance=library.provenance.find((p:any)=>p.motifId===m.id),source=library.sources.find((s:any)=>s.id===provenance?.sourceId);
     return {...m,...(provenance?{caution:provenance.adaptationCaution,sourceReference:{author:source?.author,url:source?.url,readingScope:source?.readingScope,locator:provenance.locator,anchor:provenance.anchor}}:{})};
    });
-   frozen={version,owner,nodeCount,scene:trip.scene,pool,history:(this.service.store.snapshot().journeys??[]).filter(h=>h.id!==owner&&h.plan).slice(-8).map(h=>({id:h.id,signature:h.plan!.signature,nodeFingerprint:storyNodeFingerprint(h.plan!)})),schema:planningSchema(JSON.parse(readFileSync(fileURLToPath(new URL('./story-schema.json',import.meta.url)),'utf8')),nodeCount,version==='staged-v3')};
+   frozen={version,owner,nodeCount,scene:trip.scene,pool,history:(this.service.store.snapshot().journeys??[]).filter(h=>h.id!==owner&&h.plan).slice(-8).map(h=>({id:h.id,signature:h.plan!.signature,nodeFingerprint:storyNodeFingerprint(h.plan!),nodeHash:nodeFingerprintHash(h.plan!)})),schema:planningSchema(JSON.parse(readFileSync(fileURLToPath(new URL('./story-schema.json',import.meta.url)),'utf8')),nodeCount,version==='staged-v3')};
    frozen={...frozen,inputHash:hash(frozen)};atomicJson(file,frozen);
   }
+  const previous=this.previousBatch(folder,batch),assessmentHistory=this.assessmentHistory(frozen.history,previous);
   const assertActive=()=>nodeCount===1?this.assertShortTrip(trip,signal):this.assertTrip(trip,signal);
   let accepted:DeliveryTier|undefined;
-  const decisions:Array<{candidateId:string;outcome:'blocked'|'degraded'|'accepted';reasons:string[];similarity?:number;similarJourneyId?:string}>= [];
+  const decisions:StoryBatchCandidate[]=[];
   let plan:StoryPlan;
   try{
-   plan=await stagedPlanning({owner,nodeCount,scene:trip.scene,materials:frozen.pool,history:frozen.history,schema:frozen.schema,policy:POLICY,vocabulary:VOCAB,version,batch,
+   plan=await stagedPlanning({owner,nodeCount,scene:trip.scene,materials:frozen.pool,history:frozen.history,schema:frozen.schema,policy:POLICY,vocabulary:VOCAB,version,batch,previousBatch:previous,
     call:(label,prompt,contract)=>this.call(owner,label,prompt,signal,contract,run,/^(?:v2|v3)(?:-r\d+)?-expand-\d+$/.test(label)?{nodeCount,rootGroundingMove:true}:{nodeCount}),assertActive,phase:phase=>this.service.preparationPhase(trip.id,phase),
     validatePlan:(candidate,ids,count,materials)=>{validatePlan(candidate,ids,count);validateExpressiveNodes(candidate);validateGroundedPlan(candidate,count);if(version==='staged-v3')validateMaterialApplicability(candidate,materials,count);},
     reviewValid:(review,candidate,history)=>{validateStoryReview(review,[candidate],history.map(h=>h.id));},
     reviewApplicability:version==='staged-v3'?(review,candidate,materials)=>validateReviewApplicability(review,candidate,materials):undefined,
-    accepted:(review,candidate,history,blockedReasons=[])=>{
-     const assessment=assessCandidate(review,candidate,history,nodeCount,blockedReasons,expressiveRepetitionIssues(candidate,nodeCount));
-     decisions.push({candidateId:candidate.id,outcome:assessment.tier?(assessment.tier.tier==='degraded'?'degraded':'accepted'):'blocked',reasons:assessment.blockedReasons,...(assessment.similarity?{similarity:assessment.similarity.score,similarJourneyId:assessment.similarity.journeyId}:{})});
+    accepted:(review,candidate,_history,blockedReasons=[],context)=>{
+     const assessment=assessCandidate(review,candidate,assessmentHistory,nodeCount,blockedReasons,expressiveRepetitionIssues(candidate,nodeCount));
+     decisions.push(this.safeDecision(candidate,assessment.tier?(assessment.tier.tier==='degraded'?'degraded':'accepted'):'blocked',assessment.blockedReasons,assessment.similarity,context.direction));
      return assessment.tier;
     },
     onAccepted:(_candidate,tier)=>{accepted=tier;},
    });
   }catch(error){
    if(error instanceof PipelineError&&error.kind==='story_blocked'){
-    const inherited=(error.details&&typeof error.details==='object'?error.details:undefined) as {code?:string;candidates?:Array<{candidateId:string;outcome?:'blocked'|'degraded'|'accepted';reasons?:string[]}>}|undefined;
-    const source=decisions.length?decisions:(inherited?.candidates??[]).map(item=>({candidateId:item.candidateId,outcome:item.outcome??'blocked' as const,reasons:item.reasons??[]}));
+    const inherited=(error.details&&typeof error.details==='object'?error.details:undefined) as {code?:string;candidates?:Array<Partial<StoryBatchCandidate>&{rawIssues?:string[]}>}|undefined;
+    const source:StoryBatchCandidate[]=decisions.length?decisions:(inherited?.candidates??[]).map((item,index:number)=>{
+      const reasons=(item.rawIssues?.length?item.rawIssues:[item.code??'STORY_REVIEW_REJECTED']).map(classifyStoryIssue);
+      return {
+       candidateId:sanitizeStoryText(item.candidateId,80)||'candidate-'+(index+1),
+       outcome:item.outcome??'blocked',code:typeof item.code==='string'?item.code:reasons[0].code,summary:Array.isArray(item.summary)?String(item.summary):sanitizeStoryText(item.summary,140)||reasons[0].summary,
+       motifIds:Array.isArray(item.motifIds)?item.motifIds.slice(0,3).map(id=>sanitizeStoryText(id,80)):[],
+       ...(typeof item.directionHash==='string'?{directionHash:item.directionHash}:{}),
+       ...(typeof item.nodeHash==='string'?{nodeHash:item.nodeHash}:{}),
+       chain:Array.isArray(item.chain)?item.chain.slice(0,3).map(line=>sanitizeStoryText(line,180)):[],
+       ...(item.signature?{signature:item.signature}:{}),
+      };
+    });
     const code=inherited?.code??'NO_USABLE_STORY_CANDIDATE';
-    const candidates=source.slice(0,4).map(item=>({...item,reasons:item.reasons.slice(0,4).map(reason=>[...reason].slice(0,220).join(''))}));
-    atomicJson(join(folder,'story-decisions-'+(batch||0)+'.json'),{schema:1,version,batch,at:Date.now(),code,candidates});
-    const summary=candidates.map(item=>item.candidateId+'：'+(item.outcome==='blocked'?item.reasons.join('；'):item.outcome)).join(' | ');
-    throw new PipelineError(error.message+(summary?'；候选结果='+summary:''),'story_blocked',error.stage??'story_review',{code,candidates});
+    const candidates=source.slice(0,4);
+    atomicJson(join(folder,'story-decisions-'+(batch||0)+'.json'),{schema:2,version,batch,at:Date.now(),code,candidates});
+    const details=candidates.map(item=>this.publicDecision(item));
+    const summary=details.map(item=>item.candidateId+'（'+item.summary+'）').join(' | ');
+    throw new PipelineError('首选与备用故事未通过完整评审；进度已保存，尚未生图'+(summary?'。候选结果：'+summary:''),'story_blocked',error.stage??'story_review',{code,candidates:details});
    }
    throw error;
   }
@@ -279,7 +350,7 @@ export class StoryEngine {
   if(trip.plannerVersion)throw new PipelineError('未知短途规划版本；保留原记录，不混用缓存','content_invalid');
   const library=JSON.parse(readFileSync(this.materialFile,'utf8'));
   let pool=selectMaterialPool(library,id,trip.scene);
-  let history=(this.service.store.snapshot().journeys??[]).filter(h=>h.id!==id&&h.plan).slice(-8).map(h=>({id:h.id,stage:'selected_plan',signature:h.plan!.signature,nodeFingerprint:storyNodeFingerprint(h.plan!)}));
+  let history=(this.service.store.snapshot().journeys??[]).filter(h=>h.id!==id&&h.plan).slice(-8).map(h=>({id:h.id,stage:'selected_plan',signature:h.plan!.signature,nodeFingerprint:storyNodeFingerprint(h.plan!),nodeHash:nodeFingerprintHash(h.plan!)}));
   const materialDir=join(this.service.store.root,'journey-tasks',id);mkdirSync(materialDir,{recursive:true});
   const materialFile=join(materialDir,'short-materials.json');
   if(existsSync(materialFile)){const cached=JSON.parse(readFileSync(materialFile,'utf8'));pool=cached.pool;history=cached.history;}

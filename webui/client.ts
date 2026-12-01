@@ -3,7 +3,7 @@ import {STAMP_ART} from './stamp-art.ts';
 import type {WebUiPanelContext} from 'cortico/web/shared/client-panel.ts';
 
 interface Card {tripId:string;scene:string;title:string;note:string;completedAt:number;unread?:boolean;series?:{id:string;mark:string;nodeIndex:number;total:3};deliveryTier?:'degraded';degradedNotes?:Array<{soft:string;stage:string;detail:string}>;}
-interface StoryFailureCandidate {candidateId:string;outcome:string;reasons:string[];similarity?:number;similarJourneyId?:string;}
+interface StoryFailureCandidate {candidateId:string;outcome:string;code?:string;summary?:string;similarity?:number;similarJourneyId?:string;}
 interface Trip {id:string;scene:string;status:string;startedAt:number;dueAt:number;error?:string;phase?:string;storyReady?:boolean;failure?:{kind:string;stage?:string;message:string;at:number;details?:{code?:string;candidates?:StoryFailureCandidate[]}};}
 interface Snapshot {journey?:{id:string;mark:string;phase:string;completed:number;nextNode:number|null;summary?:{status:string;error?:string;text?:string}}|null;cost?:{normalImageCost:number|null;maxImageCost:number|null;hostCost:string};readyForTravel?:boolean;trip:Trip|null;cards:Card[];minutes:number;generatorConnected:boolean;mailbox?:{unreadCount:number};mailboxWindow?:{phase:string;detail:string};}
 type SummaryPayload={status:string;error?:string;text?:string};
@@ -116,7 +116,7 @@ export async function mountAlbum(ctx:WebUiPanelContext):Promise<void>{
         else controls.append(button('重试本阶段',retry,'pc-button pc-primary'),button('重新核查本地结果',requalify),button('结束本次旅行',cancel));
       }
       else controls.append(button('先回家',cancel));
-      if(t!.error){const info=el('details','pc-error-details');info.append(el('summary','','查看原因'),el('p','',t!.error));for(const candidate of t!.failure?.details?.candidates??[]){const similarity=typeof candidate.similarity==='number'?'；结构相似度 '+Math.round(candidate.similarity*100)+'%'+(candidate.similarJourneyId?'（历史 '+candidate.similarJourneyId+'）':''):'';const reasons=candidate.reasons.length?candidate.reasons.join('；'):candidate.outcome;info.append(el('p','pc-muted',candidate.candidateId+'：'+reasons+similarity));}text.append(info);}
+      if(t!.error){const info=el('details','pc-error-details');info.append(el('summary','','查看原因'),el('p','',t!.error));for(const candidate of t!.failure?.details?.candidates??[]){const similarity=typeof candidate.similarity==='number'?'；结构相似度 '+Math.round(candidate.similarity*100)+'%'+(candidate.similarJourneyId?'（历史 '+candidate.similarJourneyId+'）':''):'';const safe=candidate.summary||candidate.code||'候选未通过安全校验';info.append(el('p','pc-muted',candidate.candidateId+'：'+safe+similarity));}text.append(info);}
     }else{
       const continuation=data.journey?.phase==='waiting_continue';
       title.textContent=continuation?'继续这段小旅程':'让它去远方走走';
