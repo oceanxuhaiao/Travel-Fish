@@ -1,18 +1,16 @@
-> 当前审核候选 **0.8.15-issue7.2.1.2**：在 R2.1.1 基础上把评审字段覆盖清单收归程序生成，模型只负责语义状态、逐字证据和理由；每趟仍等待2小时。
-
 <p align="center"><img src="https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/logo.png" width="180" alt="旅行大肥鱼 Logo"></p>
 
 # 旅行大肥鱼
 
-> 当前审核候选 **0.8.15-issue7.2.1.2**（Windows / Coopanion），尚未公开发布。用户在「远方来信」面板选择：短途 2 小时、一张带完整短叙事的明信片；长途 3×2 小时、三节点连续故事与第三张后的总结。R2.1.2 保留逐节点素材核查、统一评审契约和失败恢复，把机械字段清单从模型输出中移出；旧收藏与旧旅程检查点无需迁移。
+> **0.8.15**（Windows / Coopanion）：短途 2 小时一张明信片；长途 3×2 小时，第三张后可读系列总结。R2.1.2 保留逐节点素材核查、统一评审契约与失败恢复；checkedFields 由程序生成，语义判断仍由模型完成。
 
 **让她去远方走走，把想念寄回家。**
 
 **扩展反馈 QQ 群：584685170** · [GitHub Issues](https://github.com/oceanxuhaiao/Travel-Fish/issues)
 
-0.8.15-issue7.2.1.2 保留 R2 的相似度 S2、跨批次去重、当前批次恢复与安全失败摘要；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
+0.8.15 保留 R2 的相似度 S2、跨批次去重、当前批次恢复与安全失败摘要；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
 
-本版为审核候选，不是公开发布版。安装、升级与回滚见 [RELEASE_NOTES.md](RELEASE_NOTES.md) 与 [UPGRADING.md](UPGRADING.md)。要求 Node 22+ 与 Coopanion；生图服务需自备 API Key，费用按服务商账单。旧收藏保留；从 0.7.18 升级前请备份整个 postcard 数据目录。
+本页对应 0.8.15 正式版本产物；公开可用状态以 npm 与市场实际结果为准。安装、升级与回滚见 [RELEASE_NOTES.md](RELEASE_NOTES.md) 与 [UPGRADING.md](UPGRADING.md)。要求 Node 22+ 与 Coopanion；生图服务需自备 API Key，费用按服务商账单。旧收藏保留；从 0.7.18 升级前请备份整个 postcard 数据目录。
 
 给 Coopanion 桌宠一个小小的远方，也给你的桌面添一只等待来信的邮箱。
 
@@ -22,7 +20,7 @@
 
 不用守着倒计时。等你方便时点一下邮箱，她会跑过去，打开小邮箱，取出那张寄给你的明信片。
 
-![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.15-issue7.2.1.2)
+![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.15)
 
 ## 一张风景，一段只属于这趟旅途的短笺
 
@@ -34,14 +32,14 @@
 
 ## 安装与开始
 
-在 Coopanion 扩展市场搜索 **旅行大肥鱼**，或按 npm 包名 `cortico-world-postcard` 安装。发布/收录状态以 npm 和市场实际结果为准。
+在 Coopanion 扩展市场搜索 **旅行大肥鱼**，或按 npm 包名 `cortico-world-postcard@0.8.15` 安装；发布前使用经 SHA256 核对的最终 TGZ，通过宿主扩展包管理器安装完整生产依赖。发布/收录状态以 npm 和市场实际结果为准。
 
 1. 启用“旅行大肥鱼”，打开“配置引导”。
 2. 配置生图服务：默认推荐 Seedream 5.0 Flash，也支持约定协议的其他云端/本地接口。
 3. 宿主当前模型须支持 PNG 看图。看图和写信默认复用宿主，无需再配置 DeepSeek Key。
 4. 选择角色参考，保存设置并应用重启，运行本地配置检查，再确认费用并完成“验证明信片制作”；通过后可以主动让她出发，或等她来问你。
 
-详见[使用说明](USAGE.md)、[角色参考图要求](REFERENCE-REQUIREMENTS.md)与[本地生图接口](LOCAL-IMAGE-API.md)。桌面邮箱当前面向 Windows；目标宿主验证基线为 Coopanion 0.2.12 / World API 6，需要可用的独立 Electron 运行时。
+详见[使用说明](USAGE.md)、[角色参考图要求](REFERENCE-REQUIREMENTS.md)与[本地生图接口](LOCAL-IMAGE-API.md)。桌面邮箱当前面向 Windows；本轮安装验收使用 Coopanion 0.2.27 / World API 6；0.2.12 是历史目标基线，本轮未验证，不据此声明最低兼容版本，其他宿主版本兼容性待验证，需要可用的独立 Electron 运行时。
 
 ## 旅行需要多少费用？
 

@@ -145,3 +145,17 @@ it('非评审检查点不读取reviewFailure字段',async()=>{
   expect(transport).toHaveBeenCalledTimes(1);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+// Release regression: wording-only compatibility is deliberately stage-specific.
+it.each(['v3-review-1','v3-review-2','v3-r1-review-1','v3-r2-review-2','plan-1','plan-review-1','short-plan-1','short-review-1'])('%s preserves request identity only for identical DATA',label=>{
+ const cp={prompt:old,requestHash:hash(old)};const before=JSON.stringify(cp);
+ expect(checkpointPrompt(label,cp,current)).toBe(old);
+ expect(()=>checkpointPrompt(label,cp,current.replace('"a"','"b"'))).toThrow('输入版本已变化');
+ expect(JSON.stringify(cp)).toBe(before);
+});
+it.each(['v3-directions','v3-selection','v3-expand-1','v3-r1-directions','v3-r1-selection','v3-r1-expand-1'])('%s rejects wording drift without mutating the checkpoint',label=>{
+ const cp={prompt:old,requestHash:hash(old),attempts:1,reviewFailure:{code:'REVIEW_OUTPUT_INVALID'}};
+ const before=JSON.stringify(cp);
+ expect(()=>checkpointPrompt(label,cp,current)).toThrow('输入版本已变化');
+ expect(JSON.stringify(cp)).toBe(before);
+});
