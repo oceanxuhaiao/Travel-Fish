@@ -6,7 +6,7 @@ import {decodeAndRecover,RECOVERY_VERSION} from './delivery-recovery.ts';
 import {objectContract} from './model-feedback.ts';
 import {decodePng} from './generation.ts';
 
-export const RECOVERY_AUDIT_VERSION='local-recovery-audit-v1';
+export const RECOVERY_AUDIT_VERSION='local-recovery-audit-v2';
 
 export interface StageFinding {stage:string;source:'prepared'|'image'|'story'|'host';reusable:boolean;
  /** True only when this finding can actually release the stage that is currently blocking the trip. */
@@ -24,6 +24,39 @@ const listJson=(folder:string):string[]=>{try{return readdirSync(folder).filter(
 const skip=(name:string)=>/(-feedback|-local-recovery|-issues|-invalid|-outcome|-request|-response|delivery-tier|checkpoint|artifact)\.json$/.test(name);
 /** Cheap shape gate before claiming a local candidate: an object with the expected stage container, not an arbitrary blob. */
 const plausible=(value:any):boolean=>!!value&&typeof value==='object'&&(Array.isArray(value.nodes)||Array.isArray(value.plan?.nodes)||!!value.node||Array.isArray(value.reviews)||Array.isArray(value.directions)||Array.isArray(value.assessments)||Array.isArray(value.candidates)||Array.isArray(value.paragraphs));
+const reviewPlausible=(value:any,requireApplicability:boolean)=>Array.isArray(value?.reviews)&&value.reviews.length>=1&&value.reviews.length<=2&&value.reviews.every((review:any)=>!!review&&typeof review.candidateId==='string'&&typeof review.candidateVersion==='string'&&['accept','revise','reject','pending'].includes(review.decision)&&Array.isArray(review.ruleIssues)&&Array.isArray(review.historyIds)&&Array.isArray(review.ratings)&&review.ratings.length===7&&new Set(review.ratings.map((rating:any)=>rating?.dimension)).size===7&&(!requireApplicability||(Array.isArray(review.applicabilityReview?.prerequisites)&&review.applicabilityReview.prerequisites.every((item:any)=>!!item&&typeof item.motifId==='string'&&typeof item.prerequisite==='string'&&['satisfied','unsatisfied','uncertain'].includes(item.status)&&Number.isInteger(item.nodeIndex)&&typeof item.evidence==='string'&&typeof item.reason==='string')&&Array.isArray(review.applicabilityReview?.incompatibleConditions)&&review.applicabilityReview.incompatibleConditions.every((item:any)=>!!item&&typeof item.motifId==='string'&&typeof item.condition==='string'&&Number.isInteger(item.nodeIndex)&&['present','absent','uncertain'].includes(item.status)&&(item.evidence===undefined||typeof item.evidence==='string')&&Array.isArray(item.checkedFields)&&item.checkedFields.every((field:any)=>typeof field==='string')&&typeof item.reason==='string'))));
+const stagePlausible=(label:string,value:any):boolean=>{
+ if(/-review-[12]$/.test(label))return reviewPlausible(value,/^v3/.test(label));
+ if(/-directions$/.test(label))return !!value&&Array.isArray(value.directions)&&value.directions.length===3;
+ if(/-selection$/.test(label))return !!value&&Array.isArray(value.assessments)&&value.assessments.length===3&&Array.isArray(value.rankedIds);
+ if(/-expand-[12]$/.test(label))return !!value&&!!value.plan&&Array.isArray(value.plan.nodes)&&(Array.isArray(value.plan.grounding)||Array.isArray(value.grounding));
+ return plausible(value);
+};
+const effectiveRevision=(root:string,trip:Readonly<Trip>):number=>{
+ let journeyRevision=0,storedTripRevision=0;
+ try{
+  const state=JSON.parse(readFileSync(join(root,'state.json'),'utf8'));
+  journeyRevision=state?.journeys?.find((journey:any)=>journey.id===trip.series?.id)?.storyRevision??0;
+  storedTripRevision=state?.trips?.find((item:any)=>item.id===trip.id)?.storyRevision??0;
+ }catch{}
+ return Math.max(0,trip.storyRevision??0,Number.isInteger(journeyRevision)?journeyRevision:0,Number.isInteger(storedTripRevision)?storedTripRevision:0);
+};
+const stageMatcher=(trip:Readonly<Trip>,root:string)=>{
+ const batch=effectiveRevision(root,trip),suffix=batch>0?'-r'+batch:'';
+ const version=trip.plannerVersion==='staged-v2'?'v2':trip.plannerVersion==='staged-v3'?'v3':null;
+ const stagedPattern=(name:string)=>version?new RegExp('^'+version+suffix+'-'+name+'$'):null;
+ const staged=stagedPattern('(?:directions|selection|expand-[12]|review-[12])');
+ return (name:string):boolean=>{
+  const blocked=trip.failure?.stage??'';if(!blocked)return true;
+  if(name===blocked)return true;
+  if(blocked==='story_review')return (stagedPattern('review-[12]')??/^(?:plan-review|short-review)-[12]$/).test(name);
+  if(blocked==='story_directions')return (stagedPattern('directions')??/^(?:plan|short-plan)-[12]$/).test(name);
+  if(blocked==='story_selection')return (stagedPattern('selection')??/^$/).test(name);
+  if(blocked==='story_expand')return (stagedPattern('expand-[12]')??/^(?:plan|short-plan)-[12]$/).test(name);
+  if(staged&&staged.test(name))return false;
+  return false;
+ };
+};
 
 /**
  * Read-only eligibility re-check for an already failed trip. It never calls a model, never writes a file and never
@@ -34,12 +67,13 @@ const plausible=(value:any):boolean=>!!value&&typeof value==='object'&&(Array.is
 export function qualifyLocalRecovery(root:string,trip:Readonly<Trip>):RecoveryQualification {
  const stages:StageFinding[]=[],notes:string[]=[];
  const blocked=trip.failure?.stage??null;
+ const currentStage=stageMatcher(trip,root);
  const unblocks=(source:StageFinding['source'],name:string):boolean=>{
   if(!blocked)return true;
   if(source==='prepared')return trip.prepareDuringTravel===true;
-  if(name===blocked)return true;
   if(blocked==='image'&&source==='image')return true;
   if(blocked==='note'&&/-note-\d+$/.test(name))return true;
+  if((source==='story'||source==='host')&&currentStage(name))return true;
   return false;
  };
  const tripFolder=join(root,'trips',trip.contentId??trip.id);
@@ -75,7 +109,7 @@ export function qualifyLocalRecovery(root:string,trip:Readonly<Trip>):RecoveryQu
   for(const [field,source] of [['response','已保存的通过结果'],['rejectedResponse','曾被拒的原始提交']] as const){
    if(value[field]===undefined)continue;
    const decoded=decodeAndRecover(label,JSON.stringify(value[field]),AUDIT_CONTRACT);
-   const usable=decoded.feedback.valid&&plausible(value[field]);
+   const usable=decoded.feedback.valid&&stagePlausible(label,value[field]);
    stages.push({stage:label,source:'story',reusable:usable,unblocks:unblocks('story',label),detail:decoded.feedback.valid?source+'可在本地重新复验，重试会先复用且不新增调用':source+'在当前修复规则下仍不可读，需要新的模型调用或显式追加'});
   }
  }
@@ -88,12 +122,16 @@ export function qualifyLocalRecovery(root:string,trip:Readonly<Trip>):RecoveryQu
   if(!task||(task.tripId!==trip.id&&task.tripId!==owner))continue;
   if(task.result){
    const decoded=decodeAndRecover(task.label,JSON.stringify(task.result),AUDIT_CONTRACT);
-   const usable=decoded.feedback.valid&&plausible(task.result);
+   const usable=decoded.feedback.valid&&stagePlausible(task.label,task.result);
    stages.push({stage:task.label,source:'host',reusable:usable,unblocks:unblocks('host',task.label),detail:decoded.feedback.valid?'已有宿主结果可在本地复验，重试不会重新发起宿主任务':'已有宿主结果已损坏，不能当作原结果复用'});
    continue;
   }
   const submissions=Array.isArray(task.submissions)?task.submissions:[];
-  const readable=submissions.filter((s:any)=>typeof s?.resultJson==='string'&&decodeAndRecover(task.label,s.resultJson,AUDIT_CONTRACT).feedback.valid).length;
+  let readable=0;
+  for(const submission of submissions){
+   try{if(typeof submission?.resultJson==='string'&&decodeAndRecover(task.label,submission.resultJson,AUDIT_CONTRACT).feedback.valid&&stagePlausible(task.label,JSON.parse(submission.resultJson)))readable++;}
+   catch{/* malformed submissions are not recovery evidence */}
+  }
   if(submissions.length)stages.push({stage:task.label,source:'host',reusable:readable>0,unblocks:unblocks('host',task.label),detail:readable?submissions.length+' 次原始提交中有 '+readable+' 次可在本地重新复验，重试会先复用且不新增宿主调用':submissions.length+' 次原始提交在当前修复规则下都不可读'});
  }
 

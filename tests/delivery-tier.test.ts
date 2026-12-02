@@ -6,7 +6,7 @@ import {TravelService,TravelStore} from '../src/travel.ts';
 import {StoryEngine,validateStoryReview} from '../src/story.ts';
 import {objectContract,outputFeedback} from '../src/model-feedback.ts';
 import type {Transport} from '../src/generation.ts';
-import {assessStoryReview,parseDeliveryTier,scoreNote} from '../src/delivery-tier.ts';
+import {assessCandidate,assessStoryReview,parseDeliveryTier,scoreNote,storyNodeFingerprint} from '../src/delivery-tier.ts';
 
 const templates=JSON.parse(readFileSync(new URL('./fixtures/story-candidates.json',import.meta.url),'utf8'));
 const respond=(v:any)=>({choices:[{message:{content:JSON.stringify(v)}}]});
@@ -40,7 +40,19 @@ it('规则问题、pending、无理由拒绝仍阻断；novelty低分只记S2',(
  const history=['prior-journey'];
  const novelty=assessStoryReview({reviews:[reviewFor(plans[0].id,plans[0].version,history,{decision:'revise',low:['novelty']})]},plans);
  expect(novelty.degraded[0].notes[0]).toMatchObject({soft:'S2',dimension:'novelty'});
- expect(scoreNote('novelty',1,'和上一趟很像').detail).toContain('结构重复仍会阻断');
+ expect(scoreNote('novelty',1,'和上一趟很像').detail).toContain('按可接受瑕疵交付');
+});
+
+it('历史结构相似度达到0.8时保留可交付候选并记录S2；规则问题与完全相同节点链仍阻断',()=>{
+ const plans=structuredClone(templates),plan=plans[0],history=['prior-journey'];
+ const review={reviews:[reviewFor(plan.id,plan.version,history,{decision:'accept'})]};
+ const similar=assessCandidate(review,plan,[{id:'prior-journey',signature:plan.signature}],3);
+ expect(similar.tier).toMatchObject({tier:'degraded'});
+ expect(similar.tier!.notes[0]).toMatchObject({soft:'S2',stage:'story-structure',dimension:'novelty',similarity:1,similarJourneyId:'prior-journey'});
+ const blockedReview={reviews:[reviewFor(plan.id,plan.version,history,{decision:'accept',ruleIssues:['素材前提不成立']})]};
+ expect(assessCandidate(blockedReview,plan,[{id:'prior-journey',signature:plan.signature}],3).blockedReasons).toEqual(['素材前提不成立']);
+ const exact=assessCandidate(review,plan,[{id:'prior-journey',signature:{...plan.signature,development:'different'},nodeFingerprint:storyNodeFingerprint(plan)}],3);
+ expect(exact.tier).toBeNull();expect(exact.blockedReasons[0]).toContain('DUPLICATE_HISTORY');
 });
 
 function open(){const root=mkdtempSync(join(tmpdir(),'delivery-tier-'));const service=new TravelService(new TravelStore(root),vi.fn(async()=>{throw Error('不得生图');}),()=>1000,true,120,'staged-v2');service.open();return {root,service};}
@@ -72,7 +84,7 @@ it('七维低分但无规则问题：短途仍可交付，写下降级层级且�
   expect(ctx.nodeIndex).toBe(1);expect(ctx.delivery?.tier).toBe('degraded');
   expect(ctx.delivery?.notes.map(n=>n.dimension)).toEqual(['detail','visual']);
   const saved=JSON.parse(readFileSync(join(root,'journey-tasks',trip.id,'delivery-tier.json'),'utf8'));
-  expect(saved).toMatchObject({schema:1,version:'delivery-tier-v1',tier:'degraded'});
+  expect(saved).toMatchObject({schema:1,version:'delivery-tier-v2',tier:'degraded'});
   expect(saved.planHash).toBe(ctx.planHash);expect(saved.notes.length).toBe(2);
   const review=JSON.parse(readFileSync(join(root,'journey-tasks',trip.id,'v2-review-1.json'),'utf8'));
   expect(review.response.reviews[0].decision).toBe('revise');expect(review.response.reviews[0].ratings.filter((r:any)=>typeof r.score==='number'&&r.score<2)).toHaveLength(2);

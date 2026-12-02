@@ -9,6 +9,8 @@ import {PipelineError,type Transport} from './generation.ts';
 import {objectContract,outputFeedback,type OutputContract,type OutputFeedback} from './model-feedback.ts';
 import {decodeAndRecover,parseBoundedOutput,RECOVERY_VERSION,type RepairHints} from './delivery-recovery.ts';
 type Task={id:string;digest:string;tripId:string;label:string;payload:any;createdAt:number;result?:Record<string,unknown>;submissions?:Array<{resultJson:string;feedback:OutputFeedback}>;feedback?:OutputFeedback;recovery?:{version:string;sourceSubmission:number;repairs:string[];selection?:string;textHash?:string;valueHash?:string};lifecycle?:{activation:number;deliveries:number;reads:number;queuedAt?:number;deliveredAt?:number;readAt?:number;lastProgressAt:number;state:string;responseId?:string;terminalReason?:string;terminals?:TaskTerminal[]}};
+type HostFailureCode='REVIEW_OUTPUT_INVALID'|'HOST_RESULT_NOT_FOUND'|'HOST_BUDGET_EXHAUSTED'|'HOST_RESULT_TRANSIENT'|'HOST_RESULT_INTERRUPTED'|'HOST_RESULT_CORRUPT';
+const failure=(message:string,kind:'transient'|'budget_exhausted'|'content_invalid',stage:string|undefined,code:HostFailureCode)=>new PipelineError(message,kind,stage,{code});
 export class HostModelBridge {
  private host?:WorldHost;private active=new Map<string,AbortSignal>();private closed=false;
  private contracts=new Map<string,OutputContract>();
@@ -45,7 +47,12 @@ export class HostModelBridge {
  attach(host:WorldHost){this.host=host;this.closed=false;}
  detach(){this.closed=true;this.host=undefined;}
  private file(id:string){if(!/^[a-f0-9]{64}$/.test(id))throw new Error('任务编号无效');return join(this.root,id+'.json');}
- private load(id:string):Task{const t=JSON.parse(readFileSync(this.file(id),'utf8'));if(t.id!==id||this.digest(t.payload)!==t.digest)throw new Error('宿主任务校验失败');return t;}
+ private load(id:string):Task{
+  const file=this.file(id);
+  try{const t=JSON.parse(readFileSync(file,'utf8'));if(t.id!==id||this.digest(t.payload)!==t.digest)throw new Error('宿主任务校验失败');return t;}
+  catch(error){throw failure('宿主任务文件损坏或完整性校验失败；已保留原文件，请检查后恢复','content_invalid',undefined,'HOST_RESULT_CORRUPT');}
+ }
+ private invalidReview(label:string){return failure('故事评审输出结构无效；所有已保存提交均无法通过当前契约，候选不能按通过处理','content_invalid',label,'REVIEW_OUTPUT_INVALID');}
  private preview(url:string){
   const raw=Buffer.from(url.split(',')[1],'base64'),src=PNG.sync.read(raw),scale=Math.min(1,1024/Math.max(src.width,src.height));if(scale===1)return raw;
   const dst=new PNG({width:Math.round(src.width*scale),height:Math.round(src.height*scale)});
@@ -59,7 +66,7 @@ export class HostModelBridge {
   const meta=payload.__postcardTask as {tripId:string;label:string};if(!meta?.tripId||!meta?.label)throw new PipelineError('宿主任务缺少归属');
   if(route?.outputContract)payload={...payload,__postcardOutputContract:route.outputContract.id};
   const digest=this.digest(payload),id=digest,file=this.file(id);let task:Task;
-  if(route?.cacheOnly&&!existsSync(file))throw new PipelineError('恢复预算已耗尽且没有可复用的宿主结果；已保存进度，暂缓交付','budget_exhausted',meta.label);
+  if(route?.cacheOnly&&!existsSync(file))throw failure('恢复预算已耗尽且没有可复用的宿主结果；已保存进度，暂缓交付','budget_exhausted',meta.label,'HOST_RESULT_NOT_FOUND');
   if(existsSync(file))task=this.load(id);else{task={id,digest,tripId:meta.tripId,label:meta.label,payload,createdAt:Date.now()};atomicJson(file,task);}
   const response=(r:Record<string,unknown>)=>({model:'host-model',choices:[{finish_reason:'stop',message:{content:JSON.stringify(r)}}]});
   const promptText=(task.payload.messages as any[])?.[0]?.content?.filter?.((x:any)=>x.type==='text').map((x:any)=>x.text).join('\n')??'';
@@ -71,19 +78,33 @@ export class HostModelBridge {
     if(stored.repairs.length){task.result=stored.value;task.recovery={version:RECOVERY_VERSION,sourceSubmission:task.submissions?.length??0,repairs:stored.repairs,selection:'stored-result'};atomicJson(file,task);}
     return response(task.result!);
    }
-   route.outputContract.validate(task.result);
+   const replay=this.replay(task,route.outputContract,promptText,route.repairHints);
+   if(replay){task.result=replay.value;task.recovery={version:RECOVERY_VERSION,sourceSubmission:replay.sourceSubmission,repairs:replay.repairs,selection:'stored-result-'+replay.selection};atomicJson(file,task);return response(task.result!);}
+   const reviewContract=route.outputContract.id.startsWith('story-review-seven-dimensions');
+   try{route.outputContract.validate(task.result);}
+   catch(error){
+    if(reviewContract&&(task.submissions?.length??0)>0)throw this.invalidReview(task.label);
+    throw error;
+   }
   }
   if(task.result)return response(task.result);
   if(route?.outputContract){
    const replay=this.replay(task,route.outputContract,promptText,route.repairHints);
    if(replay){task.result=replay.value;task.recovery={version:RECOVERY_VERSION,sourceSubmission:replay.sourceSubmission,repairs:replay.repairs,selection:replay.selection};atomicJson(file,task);return response(task.result!);}
   }
-  if(route?.cacheOnly)throw new PipelineError('恢复预算已耗尽，现有结果未通过本地修复校验；已保存进度，暂缓交付','budget_exhausted',task.label);
+  const reviewContract=!!route?.outputContract?.id.startsWith('story-review-seven-dimensions');
+  if(route?.cacheOnly){
+   if(reviewContract&&(task.submissions?.length??0)>0)throw this.invalidReview(task.label);
+   throw failure('恢复预算已耗尽，现有结果未通过本地修复校验；已保存进度，暂缓交付','budget_exhausted',task.label,'HOST_BUDGET_EXHAUSTED');
+  }
   // The allowance has to include this run before the exhaustion check, otherwise a granted extra attempt is rejected
   // by the old two-submission limit. It is read from the persisted grant file, never from route.extraAttempts alone.
   const extra=this.allowance(task),limit=2+extra;
-  if((task.submissions?.length??0)>=limit)throw new PipelineError((extra?'本阶段结构提交已耗尽（含'+extra+'次已验证的追加授权，共'+limit+'次）':'本阶段两次结构提交已耗尽')+'；继续准备不会增加次数，请先检查已保存反馈或决定结束原旅程，不会自动重新收费','budget_exhausted',task.label);
-  if(this.active.has(id))throw new PipelineError('同一宿主待办正在处理，请等待','transient',task.label);
+  if((task.submissions?.length??0)>=limit){
+   if(reviewContract&&(task.submissions?.length??0)>0)throw this.invalidReview(task.label);
+   throw failure((extra?'本阶段结构提交已耗尽（含'+extra+'次已验证的追加授权，共'+limit+'次）':'本阶段两次结构提交已耗尽')+'；继续准备不会增加次数，请先检查已保存反馈或决定结束原旅程，不会自动重新收费','budget_exhausted',task.label,'HOST_BUDGET_EXHAUSTED');
+  }
+  if(this.active.has(id))throw failure('同一宿主待办正在处理，请等待','transient',task.label,'HOST_RESULT_TRANSIENT');
   this.active.set(id,signal);
   const old=task.lifecycle;task.lifecycle={activation:(old?.activation??0)+1,deliveries:(old?.deliveries??0)+1,reads:old?.reads??0,lastProgressAt:Date.now(),state:'queued',terminals:old?.terminals};
   this.generations.set(id,task.lifecycle.activation);atomicJson(file,task);
@@ -96,16 +117,19 @@ export class HostModelBridge {
    await this.host.pushEvent({type:'postcard.host_task',source:'postcard',senderKey:'postcard',origin:'internal',ts:new Date().toISOString(),text:'已获用户明确同意的明信片制作任务（旅行或配置验证）正在处理，请执行本World待办，不要另开旅行或生图。配置验证不产生收藏或旅行；只有postcard_status/read确认后才可说已收到来信。先调用postcard_host_read，taskId='+id+'，按返回任务要求分析附件，再用postcard_host_submit提交JSON。只在工具中提交结果。此事件不是新旅行许可。',blobs},{trigger:'debounce'});
    task=this.load(id);if(task.lifecycle){task.lifecycle.queuedAt=Date.now();task.lifecycle.lastProgressAt=Date.now();atomicJson(file,task);}
    const started=Date.now(),hardEnd=started+this.timeoutMs*2;
-   while(Date.now()<hardEnd){signal.throwIfAborted();if(this.closed)throw new PipelineError('宿主任务已中断，候选已保存，可手动继续','transient',task.label);task=this.load(id);if(task.result)return response(task.result);
-    if(task.lifecycle?.terminalReason==='output_truncated')throw new PipelineError((/plan|directions|selection|expand/.test(task.label)?'故事规划':'明信片文字任务')+'输出被截断（输出额度已用尽）；进度已保存，请手动继续，不会自动重画图片','content_invalid',task.label);
+   while(Date.now()<hardEnd){signal.throwIfAborted();if(this.closed)throw failure('宿主任务已中断，候选已保存，可手动继续','transient',task.label,'HOST_RESULT_INTERRUPTED');task=this.load(id);if(task.result)return response(task.result);
+    if(task.lifecycle?.terminalReason==='output_truncated')throw failure((/plan|directions|selection|expand/.test(task.label)?'故事规划':'明信片文字任务')+'输出被截断（输出额度已用尽）；进度已保存，请手动继续，不会自动重画图片','content_invalid',task.label,'HOST_RESULT_CORRUPT');
     if(task.lifecycle?.terminalReason==='output_filtered')throw new PipelineError('宿主模型未完成当前任务（内容过滤）；进度已保存，不自动重试','policy_blocked',task.label);
-    if(task.lifecycle?.terminalReason==='model_failed')throw new PipelineError('宿主模型本轮调用失败；进度已保存，请检查服务后手动继续','transient',task.label);
-    if(task.lifecycle?.terminalReason==='event_discarded')throw new PipelineError('旅行待办已从宿主队列清除；进度已保存，不自动重投','transient',task.label);
-    if((task.submissions?.length??0)>=limit)throw new PipelineError('本阶段两次结构提交未通过：'+task.feedback?.errors.map(e=>e.message).join('；'),'budget_exhausted',task.label);
+    if(task.lifecycle?.terminalReason==='model_failed')throw failure('宿主模型本轮调用失败；进度已保存，请检查服务后手动继续','transient',task.label,'HOST_RESULT_TRANSIENT');
+    if(task.lifecycle?.terminalReason==='event_discarded')throw failure('旅行待办已从宿主队列清除；进度已保存，不自动重投','transient',task.label,'HOST_RESULT_TRANSIENT');
+    if((task.submissions?.length??0)>=limit){
+     if(reviewContract&&(task.submissions?.length??0)>0)throw this.invalidReview(task.label);
+     throw failure('本阶段两次结构提交未通过：'+task.feedback?.errors.map(e=>e.message).join('；'),'budget_exhausted',task.label,'HOST_BUDGET_EXHAUSTED');
+    }
     if(Date.now()>=(task.lifecycle?.lastProgressAt??started)+this.timeoutMs)break;
     await new Promise<void>(resolve=>setTimeout(resolve,100));}
    task=this.load(id);if(task.lifecycle){task.lifecycle.state='no_result_timeout';task.lifecycle.terminalReason='no_result_timeout';task.lifecycle.lastProgressAt=Date.now();atomicJson(file,task);}
-   throw new PipelineError('宿主模型等待超时；候选和待办已保存，请空闲后手动继续，不会自动重生图片','transient',task.label);
+   throw failure('宿主模型等待超时；候选和待办已保存，请空闲后手动继续，不会自动重生图片','transient',task.label,'HOST_RESULT_TRANSIENT');
   }finally{this.active.delete(id);this.contracts.delete(id);this.hints.delete(id);this.limits.delete(id);this.generations.delete(id);this.observer.forget(id);}
  };
  /** Saved submissions are replayed newest-first inside the same frozen task; nothing is merged across tasks. */
