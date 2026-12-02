@@ -7,7 +7,7 @@ import {TravelService,TravelStore,type Artifact,type Trip} from '../src/travel.t
 import {StoryEngine} from '../src/story.ts';
 import {PostcardPanel,tripView} from '../src/panel.ts';
 import {assessCandidate,structureSimilarity} from '../src/delivery-tier.ts';
-import {validateReviewApplicability} from '../src/story-quality.ts';
+import {STORY_NARRATIVE_FIELDS,validateReviewApplicability} from '../src/story-quality.ts';
 import {qualifyLocalRecovery} from '../src/recovery-audit.ts';
 import {classifyStoryIssue,sanitizeStoryText} from '../src/story-failure.ts';
 import type {Transport} from '../src/generation.ts';
@@ -44,7 +44,7 @@ function weatherPlan(){
  return plan;
 }
 function reviewFor(plan:any,materials:any[],statuses:string[]=['satisfied','satisfied'],present=false):any{
- const fields=['role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat'].filter(field=>field==='emotionalBeat'?plan.nodes[0].emotionalBeat:field==='visualBeat'?plan.nodes[0].visualBeat:true);
+ const fields=[...STORY_NARRATIVE_FIELDS].filter(field=>field==='emotionalBeat'?plan.nodes[0].emotionalBeat:field==='visualBeat'?plan.nodes[0].visualBeat:true);
  const used=[...new Set(plan.grounding?.map((item:any)=>item.motifId)??[])];
  return {reviews:[{
   candidateId:plan.id,candidateVersion:plan.version,historyIds:[],ruleIssues:[],

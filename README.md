@@ -1,16 +1,16 @@
-> 当前审核候选 **0.8.15-issue7.2.1.1**：在 R2.1 基础上统一宿主错误码并持久化已确定无效的评审结果，首选候选不会因备用候选的网络故障被重复处理；每趟仍等待2小时。
+> 当前审核候选 **0.8.15-issue7.2.1.2**：在 R2.1.1 基础上把评审字段覆盖清单收归程序生成，模型只负责语义状态、逐字证据和理由；每趟仍等待2小时。
 
 <p align="center"><img src="https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/logo.png" width="180" alt="旅行大肥鱼 Logo"></p>
 
 # 旅行大肥鱼
 
-> 当前审核候选 **0.8.15-issue7.2.1.1**（Windows / Coopanion），尚未公开发布。用户在「远方来信」面板选择：短途 2 小时、一张带完整短叙事的明信片；长途 3×2 小时、三节点连续故事与第三张后的总结。R2.1.1 保留逐节点素材核查和统一评审契约，并用结构化错误与检查点失败标记隔离首选候选的确定性结构失败和备用候选的网络故障。旧收藏与旧旅程检查点无需迁移。
+> 当前审核候选 **0.8.15-issue7.2.1.2**（Windows / Coopanion），尚未公开发布。用户在「远方来信」面板选择：短途 2 小时、一张带完整短叙事的明信片；长途 3×2 小时、三节点连续故事与第三张后的总结。R2.1.2 保留逐节点素材核查、统一评审契约和失败恢复，把机械字段清单从模型输出中移出；旧收藏与旧旅程检查点无需迁移。
 
 **让她去远方走走，把想念寄回家。**
 
 **扩展反馈 QQ 群：584685170** · [GitHub Issues](https://github.com/oceanxuhaiao/Travel-Fish/issues)
 
-0.8.15-issue7.2.1.1 保留 R2 的相似度 S2、跨批次去重、当前批次恢复与安全失败摘要；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
+0.8.15-issue7.2.1.2 保留 R2 的相似度 S2、跨批次去重、当前批次恢复与安全失败摘要；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
 
 本版为审核候选，不是公开发布版。安装、升级与回滚见 [RELEASE_NOTES.md](RELEASE_NOTES.md) 与 [UPGRADING.md](UPGRADING.md)。要求 Node 22+ 与 Coopanion；生图服务需自备 API Key，费用按服务商账单。旧收藏保留；从 0.7.18 升级前请备份整个 postcard 数据目录。
 
@@ -22,7 +22,7 @@
 
 不用守着倒计时。等你方便时点一下邮箱，她会跑过去，打开小邮箱，取出那张寄给你的明信片。
 
-![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.15-issue7.2.1.1)
+![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.15-issue7.2.1.2)
 
 ## 一张风景，一段只属于这趟旅途的短笺
 

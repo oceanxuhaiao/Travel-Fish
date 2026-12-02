@@ -7,7 +7,7 @@ import {TravelService,TravelStore,type Artifact} from '../src/travel.ts';
 import {StoryEngine} from '../src/story.ts';
 import {assessCandidate,storyNodeFingerprint} from '../src/delivery-tier.ts';
 import type {Transport} from '../src/generation.ts';
-import {validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
+import {STORY_NARRATIVE_FIELDS,validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
 
 const templates=JSON.parse(readFileSync(new URL('./fixtures/story-candidates.json',import.meta.url),'utf8'));
 const response=(value:any)=>({choices:[{message:{content:JSON.stringify(value)}}]});
@@ -18,7 +18,7 @@ let service:TravelService|undefined;
 afterEach(async()=>{await service?.close();service=undefined;});
 
 function reviewFor(plan:any,history:string[],materials:any[],decision='accept',ruleIssues:string[]=[],present=false){
- const fields=['role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat'];
+ const fields=[...STORY_NARRATIVE_FIELDS];
  const prerequisites=(plan.grounding??[]).flatMap((grounding:any)=>{const material=materials.find((item:any)=>item.id===grounding.motifId);return (material?.applicability?.prerequisites??[]).map((prerequisite:string)=>({motifId:material.id,nodeIndex:grounding.nodeIndex,prerequisite,status:'satisfied',evidence:grounding.prerequisiteEvidence?.find((proof:any)=>proof.prerequisite===prerequisite)?.evidence??plan.nodes[grounding.nodeIndex-1].event,reason:'受控评审确认当前节点证据支持前提'}));});
  const used=[...new Set(plan.grounding?.map((item:any)=>item.motifId)??[])];
  const incompatibleConditions=used.flatMap((motifId:any)=>{const material=materials.find((item:any)=>item.id===motifId);return (material?.incompatibleConditions??[]).flatMap((condition:string)=>plan.nodes.map((node:any,index:number)=>({motifId:material.id,condition,nodeIndex:index+1,status:present?'present':'absent',...(present?{evidence:node.event}:{}),checkedFields:fields.filter(field=>field==='emotionalBeat'?node.emotionalBeat:field==='visualBeat'?node.visualBeat:true),reason:present?'当前节点明确出现':'逐字段核对未出现'})));});

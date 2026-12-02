@@ -1,3 +1,13 @@
+## 0.8.15-issue7.2.1.2
+
+- 九项故事叙事字段改为唯一导出白名单，提示词、结构校验和测试共用同一来源；`carryovers`、`nextInterest`、`dependencies` 明确不进入叙事字段清单。
+- `checkedFields` 确认为机械覆盖元数据，改由程序按当前节点实际结构生成；模型只负责 `status`、`evidence` 和 `reason`，不再同时承担字段清单机械任务。
+- 缺失、重复、乱序或包含非叙事字段的 `checkedFields` 不再导致语义评审结构失败；统一规范化后仍要求节点状态、逐字证据和理由完整。
+- v3 故事任务只改提示措辞且 DATA 完全相同时冻结原请求，旧检查点无需迁移；业务数据变化仍阻断。
+- R2.1.1 的真实备用评审两份原始提交重新回放后通过结构校验，语义门禁与 `PREREQUISITE_UNSATISFIED`、`INCOMPATIBLE_CONDITION_PRESENT`、`uncertain` 阻断保持不变。
+- 验收系统新增持久化授权账本：上游请求、输入/输出 token 与费用估算在发送前原子预留，支持 resume、进程重启、多 profile 共用总账、并发请求、HTTP 500/超时计数和账本故障 fail-closed。
+- 新增 12 项 `checkedFields` 契约测试与 B01–B16 预算/FakeUpstream 测试；全量 58 个测试文件、509 项测试通过。
+
 ## 0.8.15-issue7.2.1.1
 
 - HostModelBridge 为评审输出无效、没有可复用结果、真正预算耗尽、宿主临时故障、中断和任务损坏提供固定 `details.code`，StoryEngine 不再匹配错误消息关键词。

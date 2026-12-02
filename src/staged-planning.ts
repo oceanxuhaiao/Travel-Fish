@@ -5,6 +5,7 @@ import {PipelineError} from './generation.ts';
 import {MATERIAL_GUIDANCE} from './materials.ts';
 import type {DeliveryTier,HistorySignature} from './delivery-tier.ts';
 import {ReviewOutputInvalidError,directionHash as computeDirectionHash,nodeFingerprintHash,type PreviousBatchSummary} from './story-failure.ts';
+import {STORY_NARRATIVE_FIELDS} from './story-quality.ts';
 
 type History=HistorySignature[];
 interface Direction {id:string;motive:string;chain:string[];motifIds:string[];development:string;ending:string;}
@@ -103,7 +104,7 @@ export async function stagedPlanning(o:StagedPlanningOptions):Promise<StoryPlan>
   const {plan}=await request(stage('expand-'+(index+1)),'只展开所选direction，返回{plan:一个完整方案}。id必须复制direction.id。严格遵守schema，节点数为'+o.nodeCount+'，signature受控词表不可自造；dependencies必须引用前序节点carryover。grounding必须是数组且正好'+o.nodeCount+'项（短途1项；即使只有一项也写成grounding:[{...}]，不能把单个对象直接作为grounding），nodeIndex逐项对应。保留具体动机、事件行动结果、emotionalBeat、visualBeat与grounding，明确来源和原创边界。不得写其他候选、评分或自选结论。'+MATERIAL_GUIDANCE+applicabilityInstruction,
    {direction,nodeCount:o.nodeCount,...(v3?{batch,version}:{}),materials:selected,history:modelHistory,previousBatch:o.previousBatch??null,schema:{type:'object',required:['plan'],properties:{plan:{$ref:'#/$defs/candidate'}},$defs:o.schema.$defs}},contract) as {plan:StoryPlan};
   o.phase('story_review');
-  const applicabilityReviewInstruction=v3?'另在评审项中返回applicabilityReview:{issues:字符串数组,prerequisites:[{motifId,nodeIndex,prerequisite,status:satisfied|unsatisfied|uncertain,evidence,reason}],incompatibleConditions:[{motifId,condition,nodeIndex,status:present|absent|uncertain,evidence?,checkedFields:字符串数组,reason}]}。prerequisites按“节点×素材×前提”逐项：每个grounding实际使用该素材的节点，列出该素材全部前提，每组合只出现一次；evidence必须是该节点中的逐字片段，不能借用其他节点、候选自述或来源描述。incompatibleConditions按“素材×禁用条件×全部故事节点”形成完整矩阵：每个组合只出现一次，checkedFields必须覆盖该节点实际全部叙事字段。present必须有该节点逐字证据；absent必须说明已检查字段和理由；uncertain必须说明无法确认。unsatisfied、uncertain、issues非空、任一present均构成阻断；结构缺项或重复交由输出契约拒绝。':'' ;
+  const applicabilityReviewInstruction=v3?'另在评审项中返回applicabilityReview:{issues:字符串数组,prerequisites:[{motifId,nodeIndex,prerequisite,status:satisfied|unsatisfied|uncertain,evidence,reason}],incompatibleConditions:[{motifId,condition,nodeIndex,status:present|absent|uncertain,evidence?,reason}]}。prerequisites按“节点×素材×前提”逐项：每个grounding实际使用该素材的节点，列出该素材全部前提，每组合只出现一次；evidence必须是该节点中的逐字片段，不能借用其他节点、候选自述或来源描述。incompatibleConditions按“素材×禁用条件×全部故事节点”形成完整矩阵：每个组合只出现一次。checkedFields由程序根据当前节点生成，不要输出；你只负责状态、证据和理由。每节点叙事字段只有'+STORY_NARRATIVE_FIELDS.join('/')+'；carryovers、nextInterest、dependencies不属于叙事字段。present必须有该节点逐字证据；absent必须说明判断理由；uncertain必须说明无法确认。unsatisfied、uncertain、issues非空、任一present均构成阻断；结构缺项或重复交由输出契约拒绝。':'' ;
   const reviewLabel=stage('review-'+(index+1));
   const reviewContract=objectContract('story-review-seven-dimensions-'+version,v=>{
    o.reviewValid(v,plan,o.history);

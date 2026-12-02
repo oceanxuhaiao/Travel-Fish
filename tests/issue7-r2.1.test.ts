@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {TravelService,TravelStore,type Artifact} from '../src/travel.ts';
 import {StoryEngine} from '../src/story.ts';
 import {PipelineError,type Transport} from '../src/generation.ts';
-import {validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
+import {STORY_NARRATIVE_FIELDS,validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
 import {ReviewOutputInvalidError,sanitizeStoryText} from '../src/story-failure.ts';
 
 const templates=JSON.parse(readFileSync(new URL('./fixtures/story-candidates.json',import.meta.url),'utf8'));
@@ -21,7 +21,7 @@ const weatherMaterial={
  applicability:{prerequisites:['确有安全有顶的公共避雨处','仅普通短时小雨的角色适配']},
  incompatibleConditions:['原行程雷暴与暴雨预警不移植','洪水积水路段不通行'],
 };
-const fieldsOf=(node:any)=>['role','location','event','action','payoff','visibleScene','composition',...(node.emotionalBeat?['emotionalBeat']:[]),...(node.visualBeat?['visualBeat']:[])] as string[];
+const fieldsOf=(node:any)=>STORY_NARRATIVE_FIELDS.filter(field=>field==='emotionalBeat'?node.emotionalBeat:field==='visualBeat'?node.visualBeat:true);
 
 function planFor(facts:string[],material=weatherMaterial,proofTexts?:string[][]){
  const plan=structuredClone(templates[0]);
@@ -119,7 +119,7 @@ it('R2.1-01真实故事夹具S01-S08：事实变化决定逐节点语义状态�
  expect(validateReviewApplicability(reviewFor(s08,weatherMaterial,[['unsatisfied','satisfied'],['unsatisfied','satisfied'],['unsatisfied','satisfied']]),s08,[weatherMaterial])).not.toEqual([]);
 });
 
-it('R2.1-02禁用条件证据、完整性、重复、额外条件、uncertain和checkedFields均失败关闭',()=>{
+it('R2.1-02禁用条件证据、完整性、重复、额外条件和uncertain均失败关闭；checkedFields由程序规范化',()=>{
  const plan=planFor(goodFacts()),base=reviewFor(plan,weatherMaterial,goodFacts().map(()=>['satisfied','satisfied']));
  const otherNode=structuredClone(base);otherNode.reviews[0].applicabilityReview.incompatibleConditions[0].status='present';otherNode.reviews[0].applicabilityReview.incompatibleConditions[0].evidence=plan.nodes[1].event;
  expect(()=>validateReviewApplicability(otherNode,plan,[weatherMaterial])).toThrow('不能来自其他节点');
@@ -129,8 +129,9 @@ it('R2.1-02禁用条件证据、完整性、重复、额外条件、uncertain和
  expect(()=>validateReviewApplicability(duplicate,plan,[weatherMaterial])).toThrow('禁用条件核查重复');
  const extra=structuredClone(base);extra.reviews[0].applicabilityReview.incompatibleConditions[0].condition='素材未声明的条件';
  expect(()=>validateReviewApplicability(extra,plan,[weatherMaterial])).toThrow('出现素材未声明的条件');
- const fields=structuredClone(base);fields.reviews[0].applicabilityReview.incompatibleConditions[0].checkedFields.pop();
- expect(()=>validateReviewApplicability(fields,plan,[weatherMaterial])).toThrow('存在未检查的叙事字段');
+ const fields=structuredClone(base);fields.reviews[0].applicabilityReview.incompatibleConditions[0].checkedFields=['carryovers'];
+ expect(validateReviewApplicability(fields,plan,[weatherMaterial])).toEqual([]);
+ expect(fields.reviews[0].applicabilityReview.incompatibleConditions[0].checkedFields).toEqual(fieldsOf(plan.nodes[0]));
 });
 
 it('R2.1-02禁用条件覆盖全部节点：节点1、2、3出现都阻断，即使该节点grounding使用另一素材',()=>{

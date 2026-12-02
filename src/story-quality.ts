@@ -61,13 +61,23 @@ export function validateGroundedPlan(p:StoryPlan,nodeCount=3){
  });
 }
 
-export const narrativeFields=(node:StoryNode):Array<{name:string;text:string}>=>[
- {name:'role',text:node.role},{name:'location',text:node.location},{name:'event',text:node.event},
- {name:'action',text:node.action},{name:'payoff',text:node.payoff},{name:'visibleScene',text:node.visibleScene},
- {name:'composition',text:node.composition},
- ...(node.emotionalBeat?[{name:'emotionalBeat',text:[node.emotionalBeat.before,node.emotionalBeat.trigger,node.emotionalBeat.response,node.emotionalBeat.after].join('\n')}]:[]),
- ...(node.visualBeat?[{name:'visualBeat',text:[node.visualBeat.action,node.visualBeat.expression].join('\n')}]:[]),
-].filter(field=>!!field.text?.trim());
+export const STORY_NARRATIVE_FIELDS=[
+ 'role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat',
+] as const;
+export type StoryNarrativeField=typeof STORY_NARRATIVE_FIELDS[number];
+
+const narrativeText=(node:StoryNode,field:StoryNarrativeField):string=>{
+ if(field==='emotionalBeat')return node.emotionalBeat?[node.emotionalBeat.before,node.emotionalBeat.trigger,node.emotionalBeat.response,node.emotionalBeat.after].join('\n'):'';
+ if(field==='visualBeat')return node.visualBeat?[node.visualBeat.action,node.visualBeat.expression].join('\n'):'';
+ return String(node[field]??'');
+};
+
+export const narrativeFields=(node:StoryNode):Array<{name:StoryNarrativeField;text:string}>=>STORY_NARRATIVE_FIELDS
+ .map(name=>({name,text:narrativeText(node,name)}))
+ .filter(field=>!!field.text.trim());
+
+/** checkedFields is mechanical metadata; this list is the sole source for prompts, validation and tests. */
+export const checkedFieldsForNode=(node:StoryNode):StoryNarrativeField[]=>narrativeFields(node).map(field=>field.name);
 const narrativeOf=(node:StoryNode):string=>narrativeFields(node).map(field=>field.text).join('\n');
 
 /** v3 requires every material prerequisite to be surfaced with literal evidence from the planned node text. */
@@ -157,10 +167,8 @@ export function validateReviewApplicability(review:any,plan:StoryPlan,materials:
   if(actualConditions.has(key))throw new OutputValidationError(path,'每个条件/节点只出现一次','禁用条件核查重复');
   actualConditions.add(key);
   if(!['present','absent','uncertain'].includes(item.status))throw new OutputValidationError(path+'.status','present|absent|uncertain','禁用条件状态不合法');
-  if(!Array.isArray(item.checkedFields)||item.checkedFields.some((field:any)=>typeof field!=='string'||!field.trim())||new Set(item.checkedFields).size!==item.checkedFields.length)throw new OutputValidationError(path+'.checkedFields','不重复的字符串数组','checkedFields必须列出已检查的叙事字段');
-  const requiredFields=narrativeFields(plan.nodes[item.nodeIndex-1]).map(field=>field.name);
-  if(requiredFields.some(field=>!item.checkedFields.includes(field)))throw new OutputValidationError(path+'.checkedFields','覆盖：'+requiredFields.join('/'),'该节点存在未检查的叙事字段');
-  if(item.checkedFields.some((field:string)=>!requiredFields.includes(field)))throw new OutputValidationError(path+'.checkedFields','只能列出该节点实际存在的字段','checkedFields包含不存在或非叙事字段');
+  // The reviewer owns status/evidence/reason. The field inventory is deterministic and belongs to the program.
+  item.checkedFields=checkedFieldsForNode(plan.nodes[item.nodeIndex-1]);
   if(item.evidence!==undefined&&(typeof item.evidence!=='string'||item.evidence.length>300))throw new OutputValidationError(path+'.evidence','不超过300字符的字符串或省略','禁用条件证据类型或长度无效');
   if(item.status==='present'&&(!item.evidence||!item.evidence.trim()))throw new OutputValidationError(path+'.evidence','当前节点中的逐字证据','present必须给出对应节点原文证据');
   if(item.evidence?.trim()&&!narrativeOf(plan.nodes[item.nodeIndex-1]).includes(item.evidence.trim()))throw new OutputValidationError(path+'.evidence','当前节点文字中的逐字片段','禁用条件证据不能来自其他节点或来源描述');
