@@ -1,0 +1,379 @@
+{
+  "protocolVersion": 1,
+  "providers": [
+    {
+      "id": "world:console",
+      "kind": "world",
+      "label": "控制台对话",
+      "availability": "active",
+      "lamps": [
+        {
+          "label": "对话通道",
+          "state": "online",
+          "hint": "无人在线"
+        }
+      ],
+      "badges": [
+        {
+          "label": "在线",
+          "value": "0 人",
+          "tone": "off"
+        },
+        {
+          "label": "口令",
+          "value": "未设置",
+          "tone": "off"
+        }
+      ],
+      "configGroups": [
+        "world:console"
+      ],
+      "prompts": [
+        {
+          "key": "worlds.console.envPrompt",
+          "title": "控制台 · 环境提示词",
+          "description": "控制台对话环境的常驻事实。"
+        }
+      ],
+      "declared": true,
+      "agentVisible": true,
+      "prefixDrifted": false
+    },
+    {
+      "id": "world:desktop-pet",
+      "kind": "world",
+      "label": "桌宠",
+      "availability": "inactive",
+      "lamps": [
+        {
+          "label": "桌宠窗口",
+          "state": "offline",
+          "hint": "未打开"
+        },
+        {
+          "label": "语音识别",
+          "state": "offline",
+          "hint": "未启动"
+        }
+      ],
+      "panels": [
+        {
+          "id": "pet",
+          "title": "桌宠",
+          "description": "窗口、装扮与窗口运行时。"
+        },
+        {
+          "id": "voice",
+          "title": "语音输入",
+          "description": "识别引擎、电平与识别结果。"
+        }
+      ],
+      "configGroups": [
+        "world:desktop-pet",
+        "world:desktop-pet:sound",
+        "world:desktop-pet:asr",
+        "world:desktop-pet:cua"
+      ],
+      "prompts": [
+        {
+          "key": "worlds.desktop-pet.envPrompt",
+          "title": "桌宠环境",
+          "description": "描述桌宠的身体、工具与输入事件。"
+        }
+      ],
+      "declared": true,
+      "client": {
+        "js": "/assets/extensions/cortico-world-desktop-pet/0.2.0-cf0569e718/webui.js",
+        "css": "/assets/extensions/cortico-world-desktop-pet/0.2.0-cf0569e718/webui.css"
+      }
+    },
+    {
+      "id": "world:coopanion",
+      "kind": "world",
+      "label": "应用通知",
+      "availability": "active",
+      "panels": [
+        {
+          "id": "alarms",
+          "title": "闹钟"
+        }
+      ],
+      "declared": true,
+      "agentVisible": true,
+      "prefixDrifted": false,
+      "client": {
+        "js": "/assets/extensions/coopanion/0.2.27-cdad234d9b/webui.js",
+        "css": "/assets/extensions/coopanion/0.2.27-cdad234d9b/webui.css"
+      }
+    },
+    {
+      "id": "world:postcard",
+      "kind": "world",
+      "label": "旅行大肥鱼",
+      "availability": "active",
+      "lamps": [
+        {
+          "label": "生图服务",
+          "state": "offline",
+          "hint": "请先配置生图服务"
+        },
+        {
+          "label": "宿主模型",
+          "state": "offline",
+          "hint": "请为宿主选择支持PNG的模型"
+        },
+        {
+          "label": "旅行与来信",
+          "state": "online",
+          "hint": "等待下一次出发"
+        }
+      ],
+      "panels": [
+        {
+          "id": "album",
+          "title": "远方来信",
+          "description": "旅行、翻看明信片与保存收藏。"
+        },
+        {
+          "id": "setup",
+          "title": "配置引导",
+          "description": "配置云端 API、参考图及旅行选项。"
+        }
+      ],
+      "configGroups": [
+        "world:postcard"
+      ],
+      "prompts": [
+        {
+          "key": "worlds.postcard.envPrompt",
+          "title": "旅行环境说明",
+          "description": "旅行状态、费用与生成服务边界。"
+        }
+      ],
+      "declared": false,
+      "agentVisible": true,
+      "prefixDrifted": false,
+      "client": {
+        "js": "/assets/extensions/cortico-world-postcard/0.8.15/webui.js",
+        "css": "/assets/extensions/cortico-world-postcard/0.8.15/webui.css"
+      }
+    },
+    {
+      "id": "persona:cormini",
+      "kind": "persona",
+      "label": "CoopanionPersona",
+      "availability": "active",
+      "configGroups": [
+        "cormini",
+        "companion"
+      ],
+      "prompts": [
+        {
+          "key": "orientation",
+          "title": "ORIENTATION",
+          "description": "Persona的存在方式与元认知说明。"
+        },
+        {
+          "key": "constitution",
+          "title": "CONSTITUTION",
+          "description": "Persona 的长期原则。重载系统前缀或开始新上下文后生效。"
+        },
+        {
+          "key": "firstTurn.user",
+          "title": "首轮·用户输入",
+          "description": "合成首轮对话的 user 消息。与回复任一为空则整轮不注入。"
+        },
+        {
+          "key": "firstTurn.thinking",
+          "title": "首轮·思维链",
+          "description": "合成首轮 assistant 的思维链(reasoning_content);为空则该轮不带。注:openai-responses-compat 方言不回传思维链,这段在该类端点上不出线。"
+        },
+        {
+          "key": "firstTurn.reply",
+          "title": "首轮·回复",
+          "description": "合成首轮对话的 assistant 回复正文。"
+        }
+      ],
+      "client": {
+        "js": "/assets/providers/persona-cormini-JGJLSFEF.js",
+        "css": "/assets/providers/persona-cormini-DQJ3JXAB.css"
+      }
+    },
+    {
+      "id": "memory:cormini",
+      "kind": "memory",
+      "label": "GitMem",
+      "availability": "active",
+      "panels": [
+        {
+          "id": "workspace",
+          "title": "工作区",
+          "description": "保存时以 operator 署名提交到工作区的 Git 仓库。"
+        },
+        {
+          "id": "history",
+          "title": "版本历史"
+        }
+      ],
+      "storageParts": [
+        {
+          "owner": "memory",
+          "key": "workspace"
+        }
+      ],
+      "client": {
+        "js": "/assets/providers/persona-cormini-JGJLSFEF.js",
+        "css": "/assets/providers/persona-cormini-DQJ3JXAB.css"
+      }
+    },
+    {
+      "id": "llm:openai-responses-compat",
+      "kind": "llm",
+      "label": "OpenAI Responses 兼容",
+      "availability": "active",
+      "badges": [
+        {
+          "label": "实例",
+          "value": "0"
+        }
+      ],
+      "panels": [
+        {
+          "id": "endpoint",
+          "title": "连接",
+          "description": "模型服务的地址与 API Key。",
+          "builtin": "connection-endpoint"
+        },
+        {
+          "id": "model",
+          "title": "模型与生成",
+          "description": "模型名与生成参数;模型列表从端点拉取。",
+          "builtin": "connection-model"
+        },
+        {
+          "id": "reasoning",
+          "title": "思维链",
+          "description": "思维链回传给上游的形态。"
+        },
+        {
+          "id": "pricing",
+          "title": "成本与计价",
+          "builtin": "connection-pricing"
+        },
+        {
+          "id": "protocol",
+          "title": "高级协议",
+          "description": "仅在使用自定义 API 网关或兼容服务时调整。",
+          "builtin": "connection-protocol"
+        }
+      ],
+      "client": {
+        "js": "/assets/providers/llm-openai-responses-compat-K4JBRU4W.js"
+      }
+    },
+    {
+      "id": "llm:coo",
+      "kind": "llm",
+      "label": "Coo Pet Provider",
+      "availability": "active",
+      "badges": [
+        {
+          "label": "实例",
+          "value": "2"
+        }
+      ],
+      "panels": [
+        {
+          "id": "endpoint",
+          "title": "连接",
+          "description": "模型服务的地址与 API Key。",
+          "builtin": "connection-endpoint"
+        },
+        {
+          "id": "model",
+          "title": "模型与生成",
+          "description": "模型名与生成参数;模型列表从端点拉取。",
+          "builtin": "connection-model"
+        },
+        {
+          "id": "pricing",
+          "title": "成本与计价",
+          "builtin": "connection-pricing"
+        },
+        {
+          "id": "protocol",
+          "title": "高级协议",
+          "description": "仅在使用自定义 API 网关或兼容服务时调整。",
+          "builtin": "connection-protocol"
+        }
+      ],
+      "configGroups": [
+        "llm.coo.deepseek",
+        "llm.coo.local-smoke"
+      ]
+    },
+    {
+      "id": "llm:chatgpt",
+      "kind": "llm",
+      "label": "ChatGPT",
+      "availability": "active",
+      "badges": [
+        {
+          "label": "实例",
+          "value": "0"
+        }
+      ],
+      "panels": [
+        {
+          "id": "endpoint",
+          "title": "连接",
+          "description": "模型服务的地址与 API Key。",
+          "builtin": "connection-endpoint"
+        },
+        {
+          "id": "model",
+          "title": "模型与生成",
+          "description": "模型名与生成参数;模型列表从端点拉取。",
+          "builtin": "connection-model"
+        },
+        {
+          "id": "chatgpt",
+          "title": "ChatGPT 账号"
+        },
+        {
+          "id": "pricing",
+          "title": "成本与计价",
+          "builtin": "connection-pricing"
+        },
+        {
+          "id": "protocol",
+          "title": "高级协议",
+          "description": "仅在使用自定义 API 网关或兼容服务时调整。",
+          "builtin": "connection-protocol"
+        }
+      ]
+    }
+  ],
+  "framework": {
+    "capabilities": {
+      "debug": true,
+      "sessions": true,
+      "storage": true,
+      "usage": true,
+      "config": true,
+      "worlds": true,
+      "worldVisibility": true,
+      "worldActivation": true,
+      "prompts": true,
+      "toolSchemas": true,
+      "sessionControl": true,
+      "run": true,
+      "shutdown": true,
+      "restart": true,
+      "supervised": true,
+      "extensions": true,
+      "avatar": true,
+      "auth": false
+    }
+  }
+}

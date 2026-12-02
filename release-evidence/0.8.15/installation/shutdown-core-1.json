@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "localComplete": true,
+  "complete": true,
+  "steps": [
+    {
+      "key": "pause",
+      "label": "暂停事件投递",
+      "ok": true,
+      "elapsedMs": 0
+    },
+    {
+      "key": "extensions",
+      "label": "等待扩展装卸结束",
+      "ok": true,
+      "elapsedMs": 0
+    },
+    {
+      "key": "worlds",
+      "label": "停止 World",
+      "ok": true,
+      "elapsedMs": 2
+    },
+    {
+      "key": "core",
+      "label": "停止 Persona",
+      "ok": true,
+      "elapsedMs": 0
+    },
+    {
+      "key": "llm",
+      "label": "停止 Provider 实例",
+      "ok": true,
+      "elapsedMs": 0
+    },
+    {
+      "key": "flush",
+      "label": "保存 Core 状态",
+      "ok": true,
+      "elapsedMs": 0
+    }
+  ],
+  "externalChecks": [],
+  "result": "本地关机完成(6 步全部走完)，进程即将退出"
+}

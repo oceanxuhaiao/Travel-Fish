@@ -1,0 +1,27 @@
+[
+  {
+    "tag_name": "v0.8.14",
+    "target_commitish": "cc6fe039f3ecb3d040d49e932fa0ee4d41e5e54a",
+    "published_at": "2026-11-23T13:39:55Z"
+  },
+  {
+    "tag_name": "v0.8.13",
+    "target_commitish": "a438ae7391745328081c0ab4e163ba0ac72b6821",
+    "published_at": "2026-11-23T09:03:18Z"
+  },
+  {
+    "tag_name": "v0.8.12",
+    "target_commitish": "db652611fa339e4895f9226d9c94fd25145c5ae9",
+    "published_at": "2026-11-03T01:46:39Z"
+  },
+  {
+    "tag_name": "v0.8.11",
+    "target_commitish": "7f6bb7a56f4df5e591302a3c6805f65da3c30c99",
+    "published_at": "2026-11-02T05:48:06Z"
+  },
+  {
+    "tag_name": "v0.8.10",
+    "target_commitish": "4f08a7db746861b93459911d5ba761a694386d04",
+    "published_at": "2026-11-01T17:06:32Z"
+  }
+]

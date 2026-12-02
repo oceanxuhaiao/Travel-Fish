@@ -1,0 +1,22 @@
+[WARN] The store at C:\Users\Administrator\AppData\Local\pnpm\store\v11 is not used because packages cannot be hard linked from it into this project. Using the store at E:\.pnpm-store\v11 instead. Set storeDir to choose the store.
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Packages: +11
++++++++++++
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: E:\.pnpm-store\v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 57, reused 5, downloaded 0, added 4
+Progress: resolved 57, reused 10, downloaded 0, added 7
+Progress: resolved 57, reused 11, downloaded 0, added 7
+Progress: resolved 57, reused 13, downloaded 0, added 8
+Progress: resolved 57, reused 13, downloaded 0, added 9
+Progress: resolved 57, reused 13, downloaded 0, added 10
+Progress: resolved 57, reused 14, downloaded 0, added 10
+Progress: resolved 57, reused 14, downloaded 0, added 11, done
+.../.pnpm/koffi@3.3.1/node_modules/koffi install$ node ./cnoke.cjs -P . -D src/koffi --prebuild --release
+.../.pnpm/koffi@3.3.1/node_modules/koffi install: Done
+
+dependencies:
++ cortico-world-postcard 0.8.15
+
+Done in 11.7s using pnpm v11.28.6

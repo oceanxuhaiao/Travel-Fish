@@ -1,0 +1,161 @@
+$ vitest run
+
+ RUN  v2.1.9 E:/项目/桌面宠物/扩展/长时间异步任务/.cortina-reference/state/packages/cortico-world-postcard
+
+ ✓ tests/mailbox-startup.test.ts (6 tests) 51ms
+ ✓ tests/dispatch-reconcile.test.ts (6 tests) 179ms
+ ✓ tests/delivery-recovery.test.ts (6 tests) 45ms
+ ✓ tests/delivery-recovery-v2.test.ts (8 tests) 441ms
+ ✓ tests/old-task-eligibility.test.ts (7 tests) 477ms
+ ✓ tests/desktop.test.ts (18 tests) 335ms
+ ✓ tests/story-checkpoint.test.ts (24 tests) 610ms
+ ✓ tests/story-quality.test.ts (6 tests) 242ms
+ ✓ tests/host-observation.test.ts (9 tests) 975ms
+ ✓ tests/ui.test.mjs (29 tests) 585ms
+ ✓ tests/grant-dispatch-window.test.ts (5 tests) 691ms
+ ✓ tests/native-reader.test.ts (2 tests) 20ms
+ ✓ tests/invitations.test.ts (11 tests) 1018ms
+   ✓ World第三轮邀请只含前两张已交付卡，重复不复述，完成后回新程邀请且不生成 366ms
+ ✓ tests/delivery-tier.test.ts (7 tests) 1293ms
+   ✓ 七维低分但无规则问题：短途仍可交付，写下降级层级且不覆盖审核记录 407ms
+   ✓ 规则问题不因降级放行：两个方向都被拒时停止，不写plan、不留降级层级 497ms
+   ✓ 三节点表现重复只记为S3备注并交付，结构校验不因重复直接拒绝 380ms
+ ✓ tests/summary-ownership.test.mjs (10 tests) 948ms
+ ✓ tests/host-model.test.ts (15 tests) 1394ms
+ ✓ tests/issue7.test.ts (4 tests) 1333ms
+   ✓ 旧staged-v2旅程复用已保存候选时也按新规则降级，不再被0.8相似度死锁 413ms
+   ✓ v3被拒后保留决策证据；普通重试不换候选，显式换一组进入新批次并保留旧检查点 909ms
+ ✓ tests/short-trip.test.ts (5 tests) 639ms
+ ✓ tests/issue7-r2.1.1.test.ts (1 test) 1370ms
+   ✓ R2.1.1真实链路：首选评审标记跨重启跳过，备用候选两次transient后缓存恢复，全程零生图 1368ms
+ ✓ tests/image-protocol.test.ts (6 tests) 124ms
+ ✓ tests/reminiscence.test.ts (10 tests) 1279ms
+ ✓ tests/local-repair-cache.test.ts (2 tests) 1852ms
+   ✓ 制作文字的本地修复会回放已保存的宿主结果：不新建任务、不增计数、不发事件 1742ms
+ ✓ tests/layout.test.ts (11 tests) 32ms
+ ✓ tests/mailbox-window.test.ts (1 test) 116ms
+ ✓ tests/scenes.test.ts (6 tests) 203ms
+ ✓ tests/image-grant.test.ts (3 tests) 1046ms
+   ✓ 一次性图片授权只把上限提高到第三次，成功入藏后不再追加请求 791ms
+ ✓ tests/local-repair-context.test.ts (4 tests) 250ms
+ ✓ tests/issue7-r2.1.2.test.ts (12 tests) 11ms
+ ✓ tests/visible-state.test.ts (4 tests) 2362ms
+   ✓ 实际生成链：guide展开拦截首稿，反馈后只改文字且复用图片 1288ms
+   ✓ 实际生成链：menu展开拦截首稿，反馈后只改文字且复用图片 1065ms
+ ✓ tests/v070.test.ts (7 tests) 2118ms
+   ✓ 本地HTTP真实协议：双参考/无鉴权PNG，Ark密钥不外泄；出发固定接口与尺寸，缓存不重发 900ms
+   ✓ 公开侧栏状态随旅行/预制/未读/失败变化，三灯不触发任何API 481ms
+ ✓ tests/readiness.test.ts (15 tests) 2255ms
+   ✓ 初始未验证禁止两入口出发，通过真实生成链后开放；改密钥立即失效，不写入收藏 408ms
+   ✓ 旅行失败后保留通过凭证，失败旅程仍阻止再次出发，取消后可复用验证 366ms
+ ✓ tests/summary-ownership-backend.test.ts (2 tests) 988ms
+   ✓ 显式id查询只返回该趟，未知id为空，面板与工具结果一致 479ms
+   ✓ 正文被改写或来源哈希被替换时，按id查询也不输出正文 507ms
+ ✓ tests/travel.test.ts (24 tests) 2734ms
+ ✓ tests/series-generation.test.ts (3 tests) 2845ms
+   ✓ 系列生成使用本节点画面；场景偏离但身份与图片可用时只改文字，同图两次文案后保留事实哈希 1526ms
+   ✓ 表现三项重复只记软性质量备注并交付，不为重复神态重画 705ms
+   ✓ 软性问题不豁免明确环境冲突，仍按两候选停止 612ms
+ ✓ tests/model-feedback.test.ts (6 tests) 7ms
+ ✓ tests/panel.test.ts (6 tests) 806ms
+ ✓ tests/faults.test.ts (6 tests) 963ms
+   ✓ 真实子进程生成时退出，清理失效锁但不重发未知远端任务 467ms
+ ✓ tests/retry-grant-integration.test.ts (2 tests) 947ms
+   ✓ 真实宿主链路：两次拒绝→追加授权→再次激活→有效提交→StoryEngine保存response（long） 491ms
+   ✓ 真实宿主链路：两次拒绝→追加授权→再次激活→有效提交→StoryEngine保存response（short） 455ms
+ ✓ tests/issue7-r2.test.ts (10 tests) 2831ms
+   ✓ R2-02新批次读取上一批安全摘要；完全相同的方向不能冒充新批次，旧检查点不覆盖 728ms
+   ✓ R2-02真正不同的事件链可进入新批次；近似结构保留并走既有降级而非硬拒 852ms
+   ✓ R2-02方向换了但节点链完全相同的展开结果仍被拒绝，不能进入评审或生图 647ms
+   ✓ R2-05失败决策和用户可见状态只含受控代码与安全短句，不含模型原始敏感诊断 377ms
+ ✓ tests/content.test.ts (3 tests) 8ms
+ ✓ tests/story-review-feedback.test.ts (3 tests) 116ms
+ ✓ tests/mailbox.test.ts (8 tests) 1455ms
+   ✓ 未读跨重启保留，下一趟旅行不覆盖，重复已读不重复入藏 366ms
+ ✓ tests/development-validation.test.ts (1 test) 86ms
+ ✓ tests/materials.test.ts (4 tests) 1417ms
+   ✓ 八环境多种种子：自然锚点可达，排除不兼容新条目；旧素材保持原记录且池上限12 1088ms
+ ✓ tests/setup.test.ts (4 tests) 442ms
+stdout | tests/staged-planning.test.ts > 新旅程用四个轻任务，仅展开一份完整方案；短途=false
+staged-prompt-metrics [{"step":"v2-directions","chars":5820,"materials":6},{"step":"v2-selection","chars":6309,"materials":6},{"step":"v2-expand-1","chars":6910,"materials":1},{"step":"v2-review-1","chars":5206,"materials":1}]
+
+stdout | tests/staged-planning.test.ts > 新旅程用四个轻任务，仅展开一份完整方案；短途=true
+staged-prompt-metrics [{"step":"v2-directions","chars":5977,"materials":6},{"step":"v2-selection","chars":6182,"materials":6},{"step":"v2-expand-1","chars":6894,"materials":1},{"step":"v2-review-1","chars":3471,"materials":1}]
+
+ ✓ tests/staged-planning.test.ts (30 tests) 3503ms
+   ✓ 新旅程用四个轻任务，仅展开一份完整方案；短途=false 449ms
+   ✓ 新旅程用四个轻任务，仅展开一份完整方案；短途=true 380ms
+   ✓ 首选语义拒绝只展开一次备用，仍做完整七维审核 499ms
+   ✓ 两个方向均拒绝后停止；重复继续不重做候选或清零缓存 557ms
+   ✓ 审核截断时保留前三步，显式再次调用只补审核，不自动尝试备用 382ms
+   ✓ 素材库后续变化不重算已冻结输入，篡改快照则在请求前停止 369ms
+ ✓ tests/pickup.test.ts (12 tests) 3708ms
+   ✓ 必须先approach，再arrived；重复到达不重启演出，演出后仍未读 361ms
+   ✓ 超时请求不再演出或误领下一趟，收藏与未读不受影响 452ms
+   ✓ 邮箱关闭或位置变化停止演出，旧到达无效；重开后可手动补演 304ms
+   ✓ later click and deferred oldest cannot bypass delivery order 381ms
+ ✓ tests/issue7-r2.1.test.ts (13 tests) 3882ms
+   ✓ R2.1-03首选评审结构无效后继续备用候选；结构错误在缓存前识别且不重复方向调用 673ms
+   ✓ R2.1-03两个候选评审均结构无效：形成story_blocked/story_review，含批次、代码和检查点；本地复核零调用 661ms
+   ✓ R2.1-03语义失败与结构失败混合时分别分类，不进入生图，最终统一story_blocked 1378ms
+   ✓ R2.1结构无效缓存不会作为成功响应无限重放，普通重试受既有attempts上限约束 490ms
+   ✓ R2.1评审已保存但候选尚未定级时崩溃：重启本地复核复用同一review，不新增调用 411ms
+ ✓ tests/issue3-http.test.ts (1 test) 1862ms
+   ✓ 真实HTTP：兼容接口PNG偏好写入请求，JPEG/拒绝output_format均有可辨原因且不自动重发 1861ms
+ ✓ tests/crash-recovery.test.ts (3 tests) 1971ms
+   ✓ 真实进程异常退出后恢复prepared：不重新生成、不自动重演、不丢收藏 613ms
+   ✓ 真实进程异常退出后恢复approaching：不重新生成、不自动重演、不丢收藏 752ms
+   ✓ 真实进程异常退出后恢复presenting：不重新生成、不自动重演、不丢收藏 605ms
+ ✓ tests/journey.test.ts (14 tests) 4320ms
+   ✓ 不读信跨天重启保留进度、共同标识；三张后不自动开始第四轮 478ms
+   ✓ 旧版单卡不归组、不改哈希；原文查卡可读新增series标识 319ms
+   ✓ 正式模块走规划、单独评审、按真实前卡调整、第三卡后仅总结；重复轮询不额外请求 890ms
+   ✓ 总结失败只恢复文字，不重生三张图；累计预算不被重试按钮重置 490ms
+   ✓ 总结running重启恢复相同阶段和已缓存响应，不增加总尝试计数 404ms
+   ✓ 后续节点及总结语义被拒绝，修正版输入收到具体原因；旧卡与图不改 791ms
+ ✓ tests/world.test.ts (3 tests) 735ms
+   ✓ Postcard World > 工具只返回可确认状态，生成关闭时禁止工具与面板出发，停止后释放存档锁 392ms
+ ✓ tests/records.test.ts (8 tests) 5102ms
+   ✓ 超过一百张收藏可分页，摘要有界且无匹配不随机推荐 4637ms
+ ✓ tests/characters.test.ts (4 tests) 2336ms
+   ✓ 自定义或非冬装提示词不硬编码鲸鱼帽，出发后参考副本冻结 1904ms
+ ✓ tests/gemini-diagnostics.test.ts (24 tests) 5386ms
+   ✓ mixed text/thought + final PNG passes through HTTP, conversion and the full note pipeline once 788ms
+   ✓ mixed text/thought + final JPEG passes through HTTP, conversion and the full note pipeline once 761ms
+   ✓ mixed text/thought + final WebP passes through HTTP, conversion and the full note pipeline once 643ms
+   ✓ response limit is enforced during receive, and original PNG survives a later CRC failure 337ms
+ ✓ tests/image-conversion.test.ts (13 tests) 3702ms
+   ✓ lossless WebP retains RGB and alpha exactly after PNG conversion 3414ms
+ ✓ tests/robustness.test.ts (11 tests) 7219ms
+   ✓ 500次连点+100次轮询只唤醒一次；取信后500次查看走本地、不新增模型事件 1625ms
+   ✓ 忙碌暂缓后500次点击不新增模型输入，60秒后显式重试才产生新事件 1180ms
+   ✓ 不存在的信件/伪造编号不唤醒模型；不同新信不受上一封限流影响 399ms
+   ✓ 重复已读100次不改变收藏/重复写状态；演出请求历史集合保持有界 3239ms
+ ✓ tests/generation.test.ts (45 tests) 12356ms
+   ✓ 真实附两图、固定参考副本、缓存恢复不重复收费 957ms
+   ✓ 文案有明确冲突只改文字，不重新生成图片 905ms
+   ✓ 兼容旧策略旅程恢复，不把升级变成重算旧图或改写旧提示 737ms
+   ✓ 构图和语气在出发时固定，后续近期列表变化不会改本趟输入 547ms
+   ✓ 两版文案均拒绝，重复恢复也不能变相重生图 929ms
+   ✓ 图片审核不合格最多两张候选，不无限重画 370ms
+   ✓ 明确429不耗尽候选预算，解除限额后允许手动恢复 337ms
+   ✓ 审核结构损坏后保留原响应，修复服务可恢复同张图 343ms
+   ✓ 文字429恢复只重试相应文字阶段，复用已保存候选图 325ms
+   ✓ 超长正文仅保留完整原句，仍经文图审核，原文和缓存不覆盖 315ms
+   ✓ v2未完成旅程继续旧审核，不因升级增加地名检查或重画 362ms
+   ✓ 真实地名仅重写短笺，同一图片不重画 430ms
+   ✓ 独立API格式失败后的手动恢复带上结构反馈，仍只用原图和剩余文字额度 300ms
+   ✓ 已出发v3缺少子版本时仍使用首轮语义，缓存恢复不按新规则重算 318ms
+   ✓ 已有v2快照及完整提示词冻结，恢复不注入新组合 323ms
+   ✓ qwen双参考结果进入原有审核收藏链，恢复不重复请求且接口出发时固定 379ms
+   ✓ gemini双参考结果进入原有审核收藏链，恢复不重复请求且接口出发时固定 327ms
+   ✓ ark stores original JPEG and resumes with the converted PNG without another image call 321ms
+   ✓ compatible stores original JPEG and resumes with the converted PNG without another image call 331ms
+   ✓ qwen stores original JPEG and resumes with the converted PNG without another image call 388ms
+   ✓ gemini stores original JPEG and resumes with the converted PNG without another image call 321ms
+
+ Test Files  58 passed (58)
+      Tests  523 passed (523)
+   Start at  14:18:26
+   Duration  14.45s (transform 6.97s, setup 0ms, collect 38.84s, tests 96.02s, environment 13ms, prepare 12.66s)
+

@@ -1,0 +1,10 @@
+
+ RUN  v2.1.9 E:/项目/桌面宠物/扩展/长时间异步任务/.cortina-reference/state/packages/cortico-world-postcard
+
+ ✓ tests/story-checkpoint.test.ts (24 tests) 187ms
+
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+   Start at  14:29:52
+   Duration  1.56s (transform 222ms, setup 0ms, collect 395ms, tests 187ms, environment 0ms, prepare 113ms)
+

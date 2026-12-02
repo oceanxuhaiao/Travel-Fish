@@ -1,0 +1,12 @@
+import fs from 'node:fs';import {pathToFileURL} from 'node:url';import {spawn} from 'node:child_process';
+const root='E:/zcdfy/postcard-0815-final',app='E:/zcdfy/Coopanion/resources/app';
+await import(pathToFileURL(app+'/build/cortico/src/extensions/runtime.ts'));
+const {seed}=await import(pathToFileURL(app+'/core/seed.ts'));
+seed(root+'/profile/home','zh');
+const file=root+'/profile/home/companion/config.json';const cfg=JSON.parse(fs.readFileSync(file));
+cfg.displayName='Travel-Fish 0.8.15 isolated no-cost smoke';cfg.web={port:18829};cfg.tick={intervalMinutes:null};cfg.companion={telemetry:false};
+cfg.worlds={'desktop-pet':{enabled:false},console:{enabled:true,pin:''},postcard:{enabled:true,cloudEnabled:false,mailboxEnabled:false,proactiveEnabled:false,recallEnabled:false,minutes:120,developmentTestMode:false}};
+fs.writeFileSync(file,JSON.stringify(cfg,null,2));
+fs.writeFileSync(root+'/profile/home/companion/guide.json',JSON.stringify({doneAt:new Date().toISOString()}));
+const ext=root+'/profile/extensions';fs.mkdirSync(ext,{recursive:true});fs.writeFileSync(ext+'/package.json',JSON.stringify({private:true,type:'module',packageManager:'pnpm@11.28.6'}));fs.writeFileSync(ext+'/pnpm-workspace.yaml','allowBuilds:\n  sharp: true\n  koffi: true\n');
+console.log('seeded isolated profile; cloud/proactive/recall disabled, no credentials copied');

@@ -1,0 +1,433 @@
+{
+  "currency": "USD",
+  "currencies": [],
+  "rates": {
+    "CNY": 6.677358,
+    "EUR": 0.919351,
+    "JPY": 160.36042,
+    "KRW": 1327.176888,
+    "TWD": 32.903759,
+    "BRL": 5.566386,
+    "RUB": 82.781655
+  },
+  "basis": "marginal",
+  "balances": [],
+  "successful": {
+    "calls": 6,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "cacheHitTokens": 0,
+    "cacheMissTokens": 0,
+    "reasoningTokens": 0,
+    "cost": 0,
+    "costCacheHit": 0,
+    "costCacheMiss": 0,
+    "costOutput": 0,
+    "costOther": 0,
+    "unclassifiedInputTokens": 0,
+    "pricedCalls": 0,
+    "unpricedCalls": 6,
+    "unknownUsageCalls": 6
+  },
+  "byInstance": [
+    {
+      "key": "local-smoke",
+      "calls": 6,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "cacheHitTokens": 0,
+      "cacheMissTokens": 0,
+      "reasoningTokens": 0,
+      "cost": 0,
+      "costCacheHit": 0,
+      "costCacheMiss": 0,
+      "costOutput": 0,
+      "costOther": 0,
+      "unclassifiedInputTokens": 0,
+      "pricedCalls": 0,
+      "unpricedCalls": 6,
+      "unknownUsageCalls": 6,
+      "cacheHitRate": null
+    }
+  ],
+  "bucket": "day",
+  "from": "2026-12-02",
+  "to": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "series": [
+    {
+      "bucket": "2026-12-02",
+      "calls": 6,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "cacheHitTokens": 0,
+      "cacheMissTokens": 0,
+      "reasoningTokens": 0,
+      "cost": 0,
+      "costCacheHit": 0,
+      "costCacheMiss": 0,
+      "costOutput": 0,
+      "costOther": 0,
+      "unclassifiedInputTokens": 0,
+      "pricedCalls": 0,
+      "unpricedCalls": 6,
+      "unknownUsageCalls": 6,
+      "byRole": {
+        "main": {
+          "calls": 6,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "cacheHitTokens": 0,
+          "cacheMissTokens": 0,
+          "reasoningTokens": 0,
+          "cost": 0,
+          "costCacheHit": 0,
+          "costCacheMiss": 0,
+          "costOutput": 0,
+          "costOther": 0,
+          "unclassifiedInputTokens": 0,
+          "pricedCalls": 0,
+          "unpricedCalls": 6,
+          "unknownUsageCalls": 6
+        }
+      },
+      "byModel": {
+        "local-smoke": {
+          "calls": 6,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "cacheHitTokens": 0,
+          "cacheMissTokens": 0,
+          "reasoningTokens": 0,
+          "cost": 0,
+          "costCacheHit": 0,
+          "costCacheMiss": 0,
+          "costOutput": 0,
+          "costOther": 0,
+          "unclassifiedInputTokens": 0,
+          "pricedCalls": 0,
+          "unpricedCalls": 6,
+          "unknownUsageCalls": 6
+        }
+      },
+      "byRoleModel": {
+        "main": {
+          "local-smoke": {
+            "calls": 6,
+            "promptTokens": 0,
+            "completionTokens": 0,
+            "cacheHitTokens": 0,
+            "cacheMissTokens": 0,
+            "reasoningTokens": 0,
+            "cost": 0,
+            "costCacheHit": 0,
+            "costCacheMiss": 0,
+            "costOutput": 0,
+            "costOther": 0,
+            "unclassifiedInputTokens": 0,
+            "pricedCalls": 0,
+            "unpricedCalls": 6,
+            "unknownUsageCalls": 6
+          }
+        }
+      },
+      "byWorld": {
+        "postcard": {
+          "calls": 4,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "cacheHitTokens": 0,
+          "cacheMissTokens": 0,
+          "reasoningTokens": 0,
+          "cost": 0,
+          "costCacheHit": 0,
+          "costCacheMiss": 0,
+          "costOutput": 0,
+          "costOther": 0,
+          "unclassifiedInputTokens": 0,
+          "pricedCalls": 0,
+          "unpricedCalls": 4,
+          "unknownUsageCalls": 4
+        },
+        "console": {
+          "calls": 2,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "cacheHitTokens": 0,
+          "cacheMissTokens": 0,
+          "reasoningTokens": 0,
+          "cost": 0,
+          "costCacheHit": 0,
+          "costCacheMiss": 0,
+          "costOutput": 0,
+          "costOther": 0,
+          "unclassifiedInputTokens": 0,
+          "pricedCalls": 0,
+          "unpricedCalls": 2,
+          "unknownUsageCalls": 2
+        }
+      },
+      "byWorldModel": {
+        "postcard": {
+          "local-smoke": {
+            "calls": 4,
+            "promptTokens": 0,
+            "completionTokens": 0,
+            "cacheHitTokens": 0,
+            "cacheMissTokens": 0,
+            "reasoningTokens": 0,
+            "cost": 0,
+            "costCacheHit": 0,
+            "costCacheMiss": 0,
+            "costOutput": 0,
+            "costOther": 0,
+            "unclassifiedInputTokens": 0,
+            "pricedCalls": 0,
+            "unpricedCalls": 4,
+            "unknownUsageCalls": 4
+          }
+        },
+        "console": {
+          "local-smoke": {
+            "calls": 2,
+            "promptTokens": 0,
+            "completionTokens": 0,
+            "cacheHitTokens": 0,
+            "cacheMissTokens": 0,
+            "reasoningTokens": 0,
+            "cost": 0,
+            "costCacheHit": 0,
+            "costCacheMiss": 0,
+            "costOutput": 0,
+            "costOther": 0,
+            "unclassifiedInputTokens": 0,
+            "pricedCalls": 0,
+            "unpricedCalls": 2,
+            "unknownUsageCalls": 2
+          }
+        }
+      },
+      "unattributed": {
+        "calls": 2,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "cacheHitTokens": 0,
+        "cacheMissTokens": 0,
+        "reasoningTokens": 0,
+        "cost": 0,
+        "costCacheHit": 0,
+        "costCacheMiss": 0,
+        "costOutput": 0,
+        "costOther": 0,
+        "unclassifiedInputTokens": 0,
+        "pricedCalls": 0,
+        "unpricedCalls": 2,
+        "unknownUsageCalls": 2
+      },
+      "unattributedByModel": {
+        "local-smoke": {
+          "calls": 2,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "cacheHitTokens": 0,
+          "cacheMissTokens": 0,
+          "reasoningTokens": 0,
+          "cost": 0,
+          "costCacheHit": 0,
+          "costCacheMiss": 0,
+          "costOutput": 0,
+          "costOther": 0,
+          "unclassifiedInputTokens": 0,
+          "pricedCalls": 0,
+          "unpricedCalls": 2,
+          "unknownUsageCalls": 2
+        }
+      }
+    }
+  ],
+  "totals": {
+    "key": "total",
+    "calls": 6,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "cacheHitTokens": 0,
+    "cacheMissTokens": 0,
+    "reasoningTokens": 0,
+    "cost": 0,
+    "costCacheHit": 0,
+    "costCacheMiss": 0,
+    "costOutput": 0,
+    "costOther": 0,
+    "unclassifiedInputTokens": 0,
+    "pricedCalls": 0,
+    "unpricedCalls": 6,
+    "unknownUsageCalls": 6,
+    "cacheHitRate": null
+  },
+  "byRole": [
+    {
+      "key": "main",
+      "calls": 6,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "cacheHitTokens": 0,
+      "cacheMissTokens": 0,
+      "reasoningTokens": 0,
+      "cost": 0,
+      "costCacheHit": 0,
+      "costCacheMiss": 0,
+      "costOutput": 0,
+      "costOther": 0,
+      "unclassifiedInputTokens": 0,
+      "pricedCalls": 0,
+      "unpricedCalls": 6,
+      "unknownUsageCalls": 6,
+      "cacheHitRate": null
+    }
+  ],
+  "byModel": [
+    {
+      "key": "local-smoke",
+      "calls": 6,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "cacheHitTokens": 0,
+      "cacheMissTokens": 0,
+      "reasoningTokens": 0,
+      "cost": 0,
+      "costCacheHit": 0,
+      "costCacheMiss": 0,
+      "costOutput": 0,
+      "costOther": 0,
+      "unclassifiedInputTokens": 0,
+      "pricedCalls": 0,
+      "unpricedCalls": 6,
+      "unknownUsageCalls": 6,
+      "cacheHitRate": null
+    }
+  ],
+  "byWorld": [
+    {
+      "key": "postcard",
+      "calls": 4,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "cacheHitTokens": 0,
+      "cacheMissTokens": 0,
+      "reasoningTokens": 0,
+      "cost": 0,
+      "costCacheHit": 0,
+      "costCacheMiss": 0,
+      "costOutput": 0,
+      "costOther": 0,
+      "unclassifiedInputTokens": 0,
+      "pricedCalls": 0,
+      "unpricedCalls": 4,
+      "unknownUsageCalls": 4,
+      "cacheHitRate": null
+    },
+    {
+      "key": "console",
+      "calls": 2,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "cacheHitTokens": 0,
+      "cacheMissTokens": 0,
+      "reasoningTokens": 0,
+      "cost": 0,
+      "costCacheHit": 0,
+      "costCacheMiss": 0,
+      "costOutput": 0,
+      "costOther": 0,
+      "unclassifiedInputTokens": 0,
+      "pricedCalls": 0,
+      "unpricedCalls": 2,
+      "unknownUsageCalls": 2,
+      "cacheHitRate": null
+    }
+  ],
+  "unattributed": {
+    "key": "unattributed",
+    "calls": 2,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "cacheHitTokens": 0,
+    "cacheMissTokens": 0,
+    "reasoningTokens": 0,
+    "cost": 0,
+    "costCacheHit": 0,
+    "costCacheMiss": 0,
+    "costOutput": 0,
+    "costOther": 0,
+    "unclassifiedInputTokens": 0,
+    "pricedCalls": 0,
+    "unpricedCalls": 2,
+    "unknownUsageCalls": 2,
+    "cacheHitRate": null
+  },
+  "failed": {
+    "calls": 0,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "cacheHitTokens": 0,
+    "cacheMissTokens": 0,
+    "reasoningTokens": 0,
+    "cost": 0,
+    "costCacheHit": 0,
+    "costCacheMiss": 0,
+    "costOutput": 0,
+    "costOther": 0,
+    "unclassifiedInputTokens": 0,
+    "pricedCalls": 0,
+    "unpricedCalls": 0,
+    "unknownUsageCalls": 0
+  },
+  "rateSources": {
+    "CNY": {
+      "kind": "live",
+      "feed": "ExchangeRate-API",
+      "site": "https://www.exchangerate-api.com",
+      "date": "2026-12-02"
+    },
+    "EUR": {
+      "kind": "live",
+      "feed": "ExchangeRate-API",
+      "site": "https://www.exchangerate-api.com",
+      "date": "2026-12-02"
+    },
+    "JPY": {
+      "kind": "live",
+      "feed": "ExchangeRate-API",
+      "site": "https://www.exchangerate-api.com",
+      "date": "2026-12-02"
+    },
+    "KRW": {
+      "kind": "live",
+      "feed": "ExchangeRate-API",
+      "site": "https://www.exchangerate-api.com",
+      "date": "2026-12-02"
+    },
+    "TWD": {
+      "kind": "live",
+      "feed": "ExchangeRate-API",
+      "site": "https://www.exchangerate-api.com",
+      "date": "2026-12-02"
+    },
+    "BRL": {
+      "kind": "live",
+      "feed": "ExchangeRate-API",
+      "site": "https://www.exchangerate-api.com",
+      "date": "2026-12-02"
+    },
+    "RUB": {
+      "kind": "live",
+      "feed": "ExchangeRate-API",
+      "site": "https://www.exchangerate-api.com",
+      "date": "2026-12-02"
+    }
+  },
+  "ledger": {
+    "pending": 0,
+    "error": null
+  }
+}

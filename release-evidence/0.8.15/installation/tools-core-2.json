@@ -1,0 +1,724 @@
+{
+  "tools": [
+    {
+      "name": "read_file",
+      "description": "Read a file from your workspace. Give offset and limit to read a slice of a long note (a negative offset counts from the end, so offset -20 reads the last 20 lines). Without a range you get the whole file, or for a file too long to take in at once its opening lines and the total line count.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path relative to your workspace."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "First line to read, 1-indexed. Negative counts from the end (-1 is the last line). Omit to start at the top."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "How many lines to read. Omit to read to the end."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "write_file",
+      "description": "Write a file in your workspace, replacing it if it exists. This is how you remember. Use it for a new file or a real rewrite of the whole document; to change one passage use edit_file.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path relative to your workspace."
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "edit_file",
+      "description": "Replace one exact passage of a file in your workspace and leave the rest untouched. old_string must appear in the file verbatim and exactly once (quote enough context to make it unique), or set replace_all to change every occurrence. Use this to update a line in place — a profile's first-line summary, a stale fact, a wrong number — instead of rewriting the whole file with write_file or piling a correction under it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path relative to your workspace."
+          },
+          "old_string": {
+            "type": "string",
+            "description": "The exact text to replace, verbatim from the file."
+          },
+          "new_string": {
+            "type": "string",
+            "description": "The replacement text. Must differ from old_string."
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "Replace every occurrence instead of requiring a unique match. Default false."
+          }
+        },
+        "required": [
+          "path",
+          "old_string",
+          "new_string"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "append_file",
+      "description": "Add text to the end of a file in your workspace, keeping everything already in it. The file and any missing parent folders are created if it does not exist, so appending to a new path starts that file. Use this for anything that grows entry by entry — a running log, a diary, a ledger, a record of this session: append the new lines instead of rewriting the whole note. Keep write_file for when you really are replacing the whole document: a rewrite, a distillation, a restructure. If the file does not already end with a newline, one is added before your text.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path relative to your workspace."
+          },
+          "content": {
+            "type": "string",
+            "description": "Text appended verbatim at the end of the file."
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete a file from your workspace. The constitution and other prefix-resident documents cannot be deleted.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path relative to your workspace."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "move_file",
+      "description": "Move or rename a file or a folder in your workspace, or move lines from one file to another. A file goes to the path to, or into to when that is an existing folder or ends with /. A folder moves with everything in it to the folder to. With offset and limit (numbered as in read_file) only those lines of the file from move: they are cut from it and appended to the file to, which is created if missing. Missing folders are created and an existing file is never overwritten. Prefix-resident documents stay where they are, but lines can be moved out of them.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "A file or a folder, relative to your workspace."
+          },
+          "to": {
+            "type": "string",
+            "description": "The new path, the destination folder, or with offset/limit the file the lines are appended to."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "First line to move, numbered as in read_file. Give offset or limit to move lines instead of whole files."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "How many lines to move. Omit to move through the last line."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "list_files",
+      "description": "List files in your workspace, each with its size and last-modified date. The directory you name is listed in full; every other directory shows at most its first 10 entries plus a count of the rest. Name a directory to see all of it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "Directory relative to your workspace to list in full. Omit for the workspace root."
+          }
+        },
+        "required": []
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "glob_files",
+      "description": "Find files in your workspace by name pattern, most recently modified first, each with its size and last-modified date. Patterns not starting with **/ get it prepended, so *.md matches everywhere; use a directory prefix to narrow (minecraft/worlds/*/目标.md, viewers/**/1234*.md).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "glob_pattern": {
+            "type": "string",
+            "description": "Glob such as *.md, notes/**/*.md, viewers/**/1234*.md."
+          },
+          "target_directory": {
+            "type": "string",
+            "description": "Directory relative to your workspace to search under. Omit for the whole workspace."
+          }
+        },
+        "required": [
+          "glob_pattern"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "grep_files",
+      "description": "Search the text of your workspace files with a regular expression. Returns matching lines as path:line: text (default), or just the files, or per-file counts. This is how you find where you wrote something down; narrow with path or glob when you know roughly where.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "Regular expression to search for."
+          },
+          "path": {
+            "type": "string",
+            "description": "File or directory relative to your workspace to search in. Omit for the whole workspace."
+          },
+          "glob": {
+            "type": "string",
+            "description": "Only search files whose path matches this glob, e.g. *.md or viewers/**."
+          },
+          "output_mode": {
+            "type": "string",
+            "enum": [
+              "content",
+              "files_with_matches",
+              "count"
+            ],
+            "description": "content (default): matching lines; files_with_matches: file paths only; count: matches per file."
+          },
+          "ignore_case": {
+            "type": "boolean",
+            "description": "Case-insensitive match. Default false."
+          },
+          "context": {
+            "type": "integer",
+            "description": "Lines of context to show before and after each match (content mode only)."
+          },
+          "head_limit": {
+            "type": "integer",
+            "description": "Maximum matching lines (or files) to return. Default 50."
+          }
+        },
+        "required": [
+          "pattern"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "save_blob",
+      "description": "Keep a binary you have seen (a log: handle from a [blob ...] line) in your workspace. Give the path to store it under (blobs/ is where such files live, e.g. blobs/stickers/cat.jpg); the receipt returns a mem: handle you can hand to tools later and note down. Log attachments can be cleared; what you save here stays with your memory.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "The log: handle as written in the [blob ...] line, e.g. log:1a2b3c4d (a unique prefix of 8+ hex digits after log: is enough)."
+          },
+          "path": {
+            "type": "string",
+            "description": "Where to keep it, relative to your workspace, with an extension."
+          }
+        },
+        "required": [
+          "handle",
+          "path"
+        ]
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    },
+    {
+      "name": "console_send",
+      "description": "Send text to everyone connected to the console.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text to send."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "console",
+        "label": "控制台对话"
+      }
+    },
+    {
+      "name": "alarm_set",
+      "description": "Set an alarm for yourself: when it is due you are woken by an event carrying the note as you wrote it. The person sees them in the settings window and can cancel one there; you are told when they do. Use one to remind the person on time, to do something at a set time, or to come back and check after a while. One that falls due while the app is closed arrives at the next start, with the time it was meant for.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "The person's local time: HH:MM (tomorrow if today's has passed), or YYYY-MM-DD HH:MM. A clock time skipped by daylight saving moves forward by the gap. Give this or in_minutes."
+          },
+          "in_minutes": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Minutes from now."
+          },
+          "note": {
+            "type": "string",
+            "description": "What to do when it is due and why you set it, written for yourself at that time."
+          },
+          "daily": {
+            "type": "boolean",
+            "description": "true wakes you at this local clock time every day until alarm_cancel, including after daylight-saving changes."
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "coopanion",
+        "label": "应用通知"
+      }
+    },
+    {
+      "name": "alarm_list",
+      "description": "List the alarms you have set: id, time (the person's local time) and note.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "owner": {
+        "kind": "world",
+        "id": "coopanion",
+        "label": "应用通知"
+      }
+    },
+    {
+      "name": "alarm_cancel",
+      "description": "Cancel an alarm; a daily one stops altogether.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id from the alarm_set receipt or alarm_list, such as a3."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "coopanion",
+        "label": "应用通知"
+      }
+    },
+    {
+      "name": "postcard_host_read",
+      "description": "读取旅行宿主模型待办及候选图片。只有收到postcard.host_task才处理；编号错误时按回执activeTasks核对并重新read，不推断原任务超时，不开始旅行或生图。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_host_submit",
+      "description": "提交当前旅行宿主模型任务的JSON结果；非最终收藏回执。编号与digest必须逐字复制read；编号错误回执仅供找回引用，不能把旧结果改投其他任务。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "resultJson": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "digest",
+          "resultJson"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_pickup",
+      "description": "Manage a saved postcard pickup performance only for postcard.pickup_due requestId. First approach obtains target, then use pet_move_to on the primary display ONLY when idle and await its real arrival receipt; then arrived starts the mailbox animation. Defer on busy, missing tool, interrupted/failed movement, wrong screen or user interaction. Never infer arrival from chat. Expired requests fail. This does not save cards, prove physical position, or mark a letter read.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "approach",
+              "arrived",
+              "defer"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "step"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_start",
+      "description": "Continue an unfinished three-card journey only. For a new trip the user chooses short or long in the album panel, so this tool must never pick a trip type for them; if no journey is waiting, tell the user to choose in the album panel instead of calling this tool. One approval never authorizes later rounds. The third card triggers a text-only summary, not a fourth trip. The pet chooses the scenery internally; do not ask the user to choose a destination. Duration is fixed at two hours of real waiting time and cannot be changed by user configuration; the postcard is prepared during this wait and delivered at return if ready; service failures may delay delivery. Only one unfinished trip is allowed. Start only for an explicit user request or affirmative reply to a travel invitation. An invitation event, silence or a refusal is never consent.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_status",
+      "description": "Read the current trip and availability. awaiting_service means a generator is not connected; do not claim a postcard exists. When the last trip failed it also returns localRecovery, a read-only audit of saved work: localModelCalls is always 0, verdict reusable only means a candidate exists for the blocking stage, and unblocks marks findings that can actually release it. It never proves the stage will pass.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_journey",
+      "description": "Read a journey shared mark, delivered progress and saved summary. Optional journeyId, otherwise current/latest. Does not reveal future plans, generate, continue, or mark read. Only phase waiting_continue means a further separately approved two-hour trip can unlock the next card.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "type": "string"
+          }
+        }
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_end_journey",
+      "description": "End an incomplete journey only on explicit user request, while no current round is active. Preserve all cards. Cancellation of one round does not end its journey; this action does. No summary, new trip or image is produced.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "journeyId"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_summary_retry",
+      "description": "Retry a failed journey summary only on user request. Text model usage may be charged; no image or new trip. Bounded by the saved two-attempt summary budget.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "journeyId"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_list",
+      "description": "List permanently saved postcards.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_records",
+      "description": "Find saved travel records by literal words in their title or note, newest first. Optional query: at most 120 characters; whitespace-separated terms must all match. Omit query for recent records. Returns bounded original excerpts and source hashes; no semantic matching or image interpretation. Development-labelled records are excluded unless requested. Does not mark read, open windows, generate images or change a trip. Use postcard_read for the full original note.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "includeDevelopment": {
+            "type": "boolean"
+          }
+        }
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_recall",
+      "description": "Look for an old saved trip that may relate to the current conversation topic, for an optional one-sentence recollection. Call only when the topic itself touches weather, streets, food, objects or people a saved trip might echo; explicit requests to find a card use postcard_records instead. Matches literal words plus a small fixed set of related words; a related match is not original wording. Returns eligible=false with a reason when disabled, out of budget or cooling down, and an empty candidate list when nothing matches. At most one recollection per day, two candidates per call; a call that returns candidates records an offer. Read the evidence quote before speaking and do not narrate limits.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_recall_feedback",
+      "description": "Record whether a postcard_recall candidate was actually mentioned, so the same trip is not suggested again for seven days. Call only after the message was actually shown; use dismissed when nothing was said. Does not mark mail read, write host memory, prove the user liked it, or change any trip.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_recall."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mentioned",
+              "dismissed"
+            ]
+          }
+        },
+        "required": [
+          "tripId",
+          "kind"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_read",
+      "description": "Read your own travel postcard, written by you to the user, by trip id. Retell it in first person as your travel keepsake, not as an incoming letter from someone else. Respect explicitly labelled development fixtures.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_status."
+          }
+        },
+        "required": [
+          "tripId"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_cancel",
+      "description": "Cancel a trip on user request. A remote request already sent may still incur a charge.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_status."
+          }
+        },
+        "required": [
+          "tripId"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "postcard_retry",
+      "description": "Manually retry a failed trip only after the user requests it. Prefer localOnly first: it only re-reads and revalidates saved local results, does not rerun story generation or review through a model, spends no budget and makes no network call; if saved work is insufficient the result must say what explicit next action is needed. A paid retry of an exhausted stage needs a separately confirmed grant; this tool cannot grant one. When every story candidate was rejected, ordinary retry reuses the same candidates; set regenerateStory only after the user explicitly asks for a new story batch. That new batch preserves old candidates, may cost several text requests, and never generates images or starts another trip by itself. For an uncertain image outcome, set confirmUnknownOutcome only after the user has explicitly confirmed checking the previous result and possible charge.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_status."
+          },
+          "confirmUnknownOutcome": {
+            "type": "boolean",
+            "description": "True only after the user explicitly confirms the uncertain previous request and possible charge."
+          },
+          "localOnly": {
+            "type": "boolean",
+            "description": "True to only re-read and revalidate saved local results: no model call, no image request, no budget consumed, and no new story review. Use before asking for any paid retry."
+          },
+          "regenerateStory": {
+            "type": "boolean",
+            "description": "True only when the user explicitly asks to preserve the rejected batch and run one new bounded story-planning batch. May cost several text requests; never generates images or starts another trip by itself."
+          }
+        },
+        "required": [
+          "tripId"
+        ]
+      },
+      "owner": {
+        "kind": "world",
+        "id": "postcard",
+        "label": "旅行大肥鱼"
+      }
+    },
+    {
+      "name": "end_turn",
+      "description": "End this turn: nothing more you want to say or do right now. New events or the heartbeat will wake you again. This is the normal way to finish a turn — do not idle with empty actions.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "owner": {
+        "kind": "persona"
+      }
+    }
+  ]
+}

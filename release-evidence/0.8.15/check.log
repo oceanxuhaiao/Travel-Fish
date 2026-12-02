@@ -1,0 +1,48 @@
+Directory: E:\项目\桌面宠物\扩展\长时间异步任务\.cortina-reference\state\packages\cortico-world-postcard
+Package:   cortico-world-postcard@0.8.15
+Contracts: world v6 / provider v6 / bot v7
+
+  ✓ manifest: kind=world, api=6
+  ✓ Entry: E:\项目\桌面宠物\扩展\长时间异步任务\.cortina-reference\state\packages\cortico-world-postcard\src\index.ts
+  ✓ Default export has the world shape; id = postcard
+    The World id must be unique in the deployment; an id that matches a built-in or another extension does not load.
+  ✓ Browser bundle: dist/webui.js
+    WebUI page id: world:postcard
+    Published URL: /assets/extensions/cortico-world-postcard/0.8.15/webui.js
+  ✓ Browser style: dist/webui.css
+
+Construction check (temporary deployment, default config, no secrets, start() not called):
+  ✓ defaults() returns a config section.
+  ✓ create() returns a World instance, id = postcard.
+  ✓ tools(): postcard_host_read, postcard_host_submit, postcard_pickup, postcard_start, postcard_status, postcard_journey, postcard_end_journey, postcard_summary_retry, postcard_list, postcard_records, postcard_recall, postcard_recall_feedback, postcard_read, postcard_cancel, postcard_retry
+  ✓ envPromptVars(): placeholder values: 1.
+  ✓ webUi(): panels: 2, config groups: 1, prompt docs: 1.
+
+Self-description check (describe in the code against the file cortico.describe points to):
+  ✓ tools(): every tool is declared in describe.tools.
+  ✓ tools(): descriptions and parameters match describe.tools under the default config.
+  ✓ describe.json matches the self-description in the code.
+
+Tags (vocabulary: https://github.com/Pal-AI-Lab/cortico-extensions/blob/main/TAGS.md):
+  ⚠ Tag check skipped: could not read the tag vocabulary (raw.githubusercontent.com: The operation was aborted due to timeout; api.github.com: The operation was aborted due to timeout). CORTICO_MARKET_INDEX_BASE=<mirror URL> reads it from a mirror with the same layout.
+
+Before publishing:
+  Tags: game, creative, companion, memory, requires-key, experimental, high-cost, internal-state
+  ✓ CHANGELOG.md has a "## 0.8.15" section.
+  ✓ os: ["win32"]
+  ✓ cortico.describe: describe.json
+  Requests to the maintainers are issues in https://github.com/Pal-AI-Lab/cortico-extensions:
+    tags (change tags the maintainers set, withdraw a declared warning tag), certify, supersede,
+    appeal (blocked), report, new-tag, other.
+    Title: [<type>] <package name>  (new-tag: [new-tag] <tag id>)
+    Body: one "key: value" per line; leave out keys that do not apply.
+      package: cortico-world-postcard
+      add: <tag>, <tag>
+      remove: <tag>
+      by: <new package name>  (supersede; deprecate the old package on npm first)
+      reason: <one or two sentences>
+      evidence: <links>
+    Example, with the body saved in request.txt: gh issue create --repo Pal-AI-Lab/cortico-extensions --title "[tags] cortico-world-postcard" --body-file request.txt
+  Market index and request rules: https://github.com/Pal-AI-Lab/cortico-extensions
+
+Extension check passed.

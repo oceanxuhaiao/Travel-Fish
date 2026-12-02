@@ -1,0 +1,6 @@
+{
+  "number": 7,
+  "state": "open",
+  "title": "0.8.14 长途旅行卡死在 story_review：查重 >=.8 直接 return null，两个候选都判死后重试永远重放同一结论",
+  "updated_at": "2026-11-28T08:31:35Z"
+}

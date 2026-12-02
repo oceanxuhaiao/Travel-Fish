@@ -1,0 +1,62 @@
+[
+  {
+    "seq": 1,
+    "ts": "2026-12-02T14:40:15.873+08:00",
+    "run": "r-20261202-144015-80df",
+    "round": 1,
+    "resp": "chatcmpl_local_1_1",
+    "call": "local_smoke_1_0",
+    "role": "main",
+    "tool": "postcard_status",
+    "mod": "postcard",
+    "args": {},
+    "durMs": 12,
+    "chars": 456,
+    "receipt": "{\"readyForTravel\":false,\"cost\":{\"unit\":0.12,\"maxImages\":2,\"normalImageCost\":0.12,\"maxImageCost\":0.24,\"source\":\"https://docs.volcengine.com/docs/ark/model-pricing?lang=zh\",\"checkedAt\":\"2026-10-28\",\"custom\":false,\"hostCost\":\"另加宿主模型故事规划、后续核对、看图、写信、评审及第三张总结用量；每轮单独授权，按宿主服务费率结算。\",\"quality\":\"可以选择更便宜的兼容模型，但角色一致性、画面细节与稳定性可能降低；仍须支持双参考图和PNG。\"},\"journey\":null,\"trip\":null,\"generatorConnected\":false,\"invitation\":{\"enabled\":false,\"intervalMinutes\":360,\"nextAt\":null}}"
+  },
+  {
+    "seq": 2,
+    "ts": "2026-12-02T14:40:15.874+08:00",
+    "run": "r-20261202-144015-80df",
+    "round": 1,
+    "resp": "chatcmpl_local_1_1",
+    "call": "local_smoke_1_1",
+    "role": "main",
+    "tool": "postcard_list",
+    "mod": "postcard",
+    "args": {},
+    "durMs": 0,
+    "chars": 2,
+    "receipt": "[]"
+  },
+  {
+    "seq": 1,
+    "ts": "2026-12-02T14:41:31.249+08:00",
+    "run": "r-20261202-144130-5cb7",
+    "round": 1,
+    "resp": "chatcmpl_local_2_1",
+    "call": "local_smoke_2_0",
+    "role": "main",
+    "tool": "postcard_status",
+    "mod": "postcard",
+    "args": {},
+    "durMs": 12,
+    "chars": 456,
+    "receipt": "{\"readyForTravel\":false,\"cost\":{\"unit\":0.12,\"maxImages\":2,\"normalImageCost\":0.12,\"maxImageCost\":0.24,\"source\":\"https://docs.volcengine.com/docs/ark/model-pricing?lang=zh\",\"checkedAt\":\"2026-10-28\",\"custom\":false,\"hostCost\":\"另加宿主模型故事规划、后续核对、看图、写信、评审及第三张总结用量；每轮单独授权，按宿主服务费率结算。\",\"quality\":\"可以选择更便宜的兼容模型，但角色一致性、画面细节与稳定性可能降低；仍须支持双参考图和PNG。\"},\"journey\":null,\"trip\":null,\"generatorConnected\":false,\"invitation\":{\"enabled\":false,\"intervalMinutes\":360,\"nextAt\":null}}"
+  },
+  {
+    "seq": 2,
+    "ts": "2026-12-02T14:41:31.249+08:00",
+    "run": "r-20261202-144130-5cb7",
+    "round": 1,
+    "resp": "chatcmpl_local_2_1",
+    "call": "local_smoke_2_1",
+    "role": "main",
+    "tool": "postcard_list",
+    "mod": "postcard",
+    "args": {},
+    "durMs": 0,
+    "chars": 2,
+    "receipt": "[]"
+  }
+]

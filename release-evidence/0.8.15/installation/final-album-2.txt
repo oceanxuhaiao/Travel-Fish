@@ -1,0 +1,93 @@
+- img "Cortico"
+- navigation "WebUI 导航":
+  - group "控制台":
+    - link "控制台":
+      - /url: "#/live"
+      - generic: 控制台
+  - group "Core":
+    - generic: Core
+    - link "运行诊断":
+      - /url: "#/core"
+      - generic: 运行诊断
+    - link "用量与成本":
+      - /url: "#/usage"
+      - generic: 用量与成本
+    - link "模型供应商":
+      - /url: "#/providers"
+      - generic: 模型供应商
+    - link "Bot 模板":
+      - /url: "#/bots"
+      - generic: Bot 模板
+  - group "系统提示词":
+    - link "系统提示词":
+      - /url: "#/prompts"
+      - generic: 系统提示词
+  - group "Persona & Memory":
+    - generic: Persona & Memory
+    - link "CoopanionPersona":
+      - /url: "#/provider/persona%3Acormini"
+      - generic "CoopanionPersona"
+    - link "GitMem":
+      - /url: "#/provider/memory%3Acormini"
+      - generic "GitMem"
+  - group "World":
+    - generic: World
+    - link "World 扩展":
+      - /url: "#/world"
+      - generic: World 扩展
+    - group "World 实例":
+      - link "控制台对话 对话通道 正常 · 无人在线":
+        - /url: "#/provider/world%3Aconsole"
+        - generic "控制台对话"
+        - img "对话通道 正常 · 无人在线"
+      - link "应用通知":
+        - /url: "#/provider/world%3Acoopanion"
+        - generic "应用通知"
+      - link "旅行大肥鱼 生图服务 未启用 · 请先配置生图服务 宿主模型 正常 · 宿主支持PNG看图与写信 旅行与来信 正常 · 等待下一次出发":
+        - /url: "#/provider/world%3Apostcard"
+        - generic "旅行大肥鱼"
+        - img "生图服务 未启用 · 请先配置生图服务"
+        - img "宿主模型 正常 · 宿主支持PNG看图与写信"
+        - img "旅行与来信 正常 · 等待下一次出发"
+- button "更换 bot 头像":
+- button
+- button "Travel-Fish 0.8.15 isolated no-cost smoke":
+  - generic: Travel-Fish 0.8.15 isolated no-cost smoke
+- generic: 已暂停
+- button "继续运行":
+- button "设置":
+- button "关机":
+- banner:
+  - heading "旅行大肥鱼" [level=1]
+- navigation:
+  - button "远方来信" [active]:
+    - generic: 远方来信
+  - button "配置引导":
+    - generic: 配置引导
+  - button "配置":
+    - generic: 配置
+  - button "旅行环境说明":
+    - generic: 旅行环境说明
+- region "远方来信旅行与收藏":
+  - paragraph: A LITTLE WAY FROM HOME
+  - heading "远方来信" [level=1]
+  - paragraph: 让它去远方走走，把想念装进一张明信片。
+  - generic: ✦ 小小旅人
+  - status
+  - region "当前旅行":
+    - heading "让它去远方走走" [level=2]
+    - paragraph: 先在扩展配置中连接图片与视觉服务，再让它出发。已收到的来信随时可以翻看。
+    - paragraph: 下一趟图片通常约 ¥0.12，两张候选约 ¥0.24；另加宿主模型用量。
+    - paragraph: 先选择短途或长途，再点击「开始旅行」。选择类型不会开始制作。
+    - button "长途 · 3×2小时" [disabled]
+    - button "短途 · 2小时 · 一张卡" [disabled]
+    - button "开始旅行" [disabled]
+    - paragraph: 请先完成生图配置，并验证明信片制作
+    - link "前往验证":
+      - /url: "#/provider/world%3Apostcard/setup"
+    - button "显示桌面邮箱"
+  - heading "旅行收藏册" [level=2]
+  - generic: 0 封旅途来信
+  - text: ✉
+  - heading "第一封来信，还在路上" [level=3]
+  - paragraph: 让它去远方走走，等一封属于这趟旅程的来信。

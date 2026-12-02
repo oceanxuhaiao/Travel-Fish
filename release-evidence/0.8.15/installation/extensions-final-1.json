@@ -1,0 +1,169 @@
+{
+  "dir": "E:\\zcdfy\\postcard-0815-final\\profile\\extensions",
+  "platform": "win32",
+  "extensions": [
+    {
+      "name": "cortico-world-postcard",
+      "spec": "file:E:/zcdfy/postcard-0815-final/cortico-world-postcard-0.8.15.tgz",
+      "version": "0.8.15",
+      "webUiClient": true,
+      "loaded": true,
+      "description": "让大肥鱼去远方走走，把想念寄回家：两小时旅行、水彩明信片、桌面邮箱取信与永久收藏。适用于 Coopanion。 扩展反馈QQ群：584685170。",
+      "kind": "world",
+      "api": 6,
+      "webUi": "served",
+      "worldId": "postcard",
+      "label": "旅行大肥鱼",
+      "metadata": {
+        "displayName": "旅行大肥鱼",
+        "description": "让大肥鱼去远方走走，把想念寄回家：两小时旅行、水彩明信片、桌面邮箱取信与永久收藏。适用于 Coopanion。 扩展反馈QQ群：584685170。",
+        "license": "MIT",
+        "engines": ">=22",
+        "dependencies": [
+          "fflate",
+          "koffi",
+          "pngjs",
+          "sharp",
+          "undici"
+        ],
+        "keywords": [
+          "cortico-world",
+          "cortico"
+        ],
+        "links": {
+          "repository": "https://github.com/oceanxuhaiao/Travel-Fish",
+          "homepage": "https://github.com/oceanxuhaiao/Travel-Fish#readme",
+          "bugs": "https://github.com/oceanxuhaiao/Travel-Fish/issues"
+        }
+      },
+      "author": "oceanxuhaiao",
+      "icon": true,
+      "installedVersion": "0.8.15",
+      "state": "loaded",
+      "enabled": true
+    },
+    {
+      "spec": "builtin",
+      "version": null,
+      "installedVersion": null,
+      "webUiClient": false,
+      "builtin": true,
+      "author": "phantivia",
+      "metadata": {
+        "dependencies": [],
+        "links": {}
+      },
+      "location": "E:\\zcdfy\\Coopanion\\resources\\app\\build\\cortico",
+      "name": "builtin:world:console",
+      "kind": "world",
+      "worldId": "console",
+      "label": "控制台对话",
+      "loaded": true,
+      "state": "loaded",
+      "enabled": true
+    },
+    {
+      "spec": "builtin",
+      "version": null,
+      "installedVersion": null,
+      "webUiClient": false,
+      "builtin": true,
+      "author": "phantivia",
+      "metadata": {
+        "dependencies": [],
+        "links": {}
+      },
+      "location": "E:\\zcdfy\\Coopanion\\resources\\app\\build\\cortico",
+      "name": "builtin:world:desktop-pet",
+      "kind": "world",
+      "worldId": "desktop-pet",
+      "label": "桌宠",
+      "loaded": true,
+      "state": "loaded",
+      "enabled": false
+    },
+    {
+      "spec": "builtin",
+      "version": null,
+      "installedVersion": null,
+      "webUiClient": false,
+      "builtin": true,
+      "author": "phantivia",
+      "metadata": {
+        "dependencies": [],
+        "links": {}
+      },
+      "location": "E:\\zcdfy\\Coopanion\\resources\\app\\build\\cortico",
+      "name": "builtin:world:coopanion",
+      "kind": "world",
+      "worldId": "coopanion",
+      "label": "应用通知",
+      "loaded": true,
+      "state": "loaded",
+      "enabled": true
+    },
+    {
+      "spec": "builtin",
+      "version": null,
+      "installedVersion": null,
+      "webUiClient": false,
+      "builtin": true,
+      "author": "phantivia",
+      "metadata": {
+        "dependencies": [],
+        "links": {}
+      },
+      "location": "E:\\zcdfy\\Coopanion\\resources\\app\\build\\cortico",
+      "name": "builtin:provider:openai-responses-compat",
+      "kind": "provider",
+      "worldId": "openai-responses-compat",
+      "label": "OpenAI Responses 兼容",
+      "description": "连接兼容 Responses API 的模型服务。",
+      "loaded": true,
+      "state": "loaded",
+      "enabled": false
+    },
+    {
+      "spec": "builtin",
+      "version": null,
+      "installedVersion": null,
+      "webUiClient": false,
+      "builtin": true,
+      "author": "phantivia",
+      "metadata": {
+        "dependencies": [],
+        "links": {}
+      },
+      "location": "E:\\zcdfy\\Coopanion\\resources\\app\\build\\cortico",
+      "name": "builtin:provider:coo",
+      "kind": "provider",
+      "worldId": "coo",
+      "label": "Coo Pet Provider",
+      "description": "一个模块接 DeepSeek、通义千问、Kimi、智谱 GLM、豆包、MiniMax、阶跃星辰、阶跃 Step Plan、百度千帆、OpenRouter、OpenAI、Anthropic、Gemini、xAI;按接口地址识别是哪一家、走哪种协议。思考可调节四档。",
+      "loaded": true,
+      "state": "loaded",
+      "enabled": true
+    },
+    {
+      "spec": "builtin",
+      "version": null,
+      "installedVersion": null,
+      "webUiClient": false,
+      "builtin": true,
+      "author": "phantivia",
+      "metadata": {
+        "dependencies": [],
+        "links": {}
+      },
+      "location": "E:\\zcdfy\\Coopanion\\resources\\app\\build\\cortico",
+      "name": "builtin:provider:chatgpt",
+      "kind": "provider",
+      "worldId": "chatgpt",
+      "label": "ChatGPT",
+      "description": "用 ChatGPT 账号登录，请求计入该账号的 ChatGPT 套餐用量。",
+      "loaded": true,
+      "state": "loaded",
+      "enabled": false
+    }
+  ]
+}

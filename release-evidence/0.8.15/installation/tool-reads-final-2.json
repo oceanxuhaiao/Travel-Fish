@@ -1,0 +1,269 @@
+{
+  "executionScope": "Unmodified installed production definition, separate temporary no-cost data; no live Core tool invocation API exists in this host. Live registration separately verified by /api/tool-schemas.",
+  "defaultConfigCreated": true,
+  "tools": [
+    {
+      "name": "postcard_host_read",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId"
+        ]
+      }
+    },
+    {
+      "name": "postcard_host_submit",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "resultJson": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "digest",
+          "resultJson"
+        ]
+      }
+    },
+    {
+      "name": "postcard_pickup",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "approach",
+              "arrived",
+              "defer"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "step"
+        ]
+      }
+    },
+    {
+      "name": "postcard_start",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "name": "postcard_status",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "postcard_journey",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "postcard_end_journey",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "journeyId"
+        ]
+      }
+    },
+    {
+      "name": "postcard_summary_retry",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "journeyId"
+        ]
+      }
+    },
+    {
+      "name": "postcard_list",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "postcard_records",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "includeDevelopment": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "postcard_recall",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "postcard_recall_feedback",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_recall."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mentioned",
+              "dismissed"
+            ]
+          }
+        },
+        "required": [
+          "tripId",
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "postcard_read",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_status."
+          }
+        },
+        "required": [
+          "tripId"
+        ]
+      }
+    },
+    {
+      "name": "postcard_cancel",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_status."
+          }
+        },
+        "required": [
+          "tripId"
+        ]
+      }
+    },
+    {
+      "name": "postcard_retry",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "description": "Trip id from postcard_status."
+          },
+          "confirmUnknownOutcome": {
+            "type": "boolean",
+            "description": "True only after the user explicitly confirms the uncertain previous request and possible charge."
+          },
+          "localOnly": {
+            "type": "boolean",
+            "description": "True to only re-read and revalidate saved local results: no model call, no image request, no budget consumed, and no new story review. Use before asking for any paid retry."
+          },
+          "regenerateStory": {
+            "type": "boolean",
+            "description": "True only when the user explicitly asks to preserve the rejected batch and run one new bounded story-planning batch. May cost several text requests; never generates images or starts another trip by itself."
+          }
+        },
+        "required": [
+          "tripId"
+        ]
+      }
+    }
+  ],
+  "reads": {
+    "postcard_status": "{\"readyForTravel\":false,\"cost\":{\"unit\":0.12,\"maxImages\":2,\"normalImageCost\":0.12,\"maxImageCost\":0.24,\"source\":\"https://docs.volcengine.com/docs/ark/model-pricing?lang=zh\",\"checkedAt\":\"2026-10-28\",\"custom\":false,\"hostCost\":\"另加宿主模型故事规划、后续核对、看图、写信、评审及第三张总结用量；每轮单独授权，按宿主服务费率结算。\",\"quality\":\"可以选择更便宜的兼容模型，但角色一致性、画面细节与稳定性可能降低；仍须支持双参考图和PNG。\"},\"journey\":null,\"trip\":null,\"generatorConnected\":false,\"invitation\":{\"enabled\":false,\"intervalMinutes\":360,\"nextAt\":null}}",
+    "postcard_list": "[]"
+  }
+}

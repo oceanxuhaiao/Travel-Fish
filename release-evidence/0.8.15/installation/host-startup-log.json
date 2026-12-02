@@ -1,0 +1,746 @@
+[
+  {
+    "ts": "2026-12-02T14:23:54.046+08:00",
+    "level": "info",
+    "area": "core.bus",
+    "msg": "总线已暂停:事件照常落库,不投递"
+  },
+  {
+    "ts": "2026-12-02T14:23:54.051+08:00",
+    "level": "info",
+    "area": "webui",
+    "msg": "web面板已启动 http://127.0.0.1:18829/"
+  },
+  {
+    "ts": "2026-12-02T14:23:54.052+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: console"
+  },
+  {
+    "ts": "2026-12-02T14:23:54.055+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: coopanion"
+  },
+  {
+    "ts": "2026-12-02T14:23:54.345+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: postcard"
+  },
+  {
+    "ts": "2026-12-02T14:23:54.351+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已启动"
+  },
+  {
+    "ts": "2026-12-02T14:23:54.397+08:00",
+    "level": "info",
+    "area": "core.loop",
+    "msg": "bootstrap:全新session"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.194+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "收到关机请求(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.195+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "开始关机(WebUI 关机键)"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.196+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 暂停事件投递"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.196+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 等待扩展装卸结束"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.198+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已停止"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.198+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 World"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.199+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Persona"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.199+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Provider 实例"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.201+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 保存 Core 状态"
+  },
+  {
+    "ts": "2026-12-02T14:26:00.201+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "本地关机步骤全部完成"
+  },
+  {
+    "ts": "2026-12-02T14:26:05.652+08:00",
+    "level": "info",
+    "area": "core.bus",
+    "msg": "总线已暂停:事件照常落库,不投递"
+  },
+  {
+    "ts": "2026-12-02T14:26:05.657+08:00",
+    "level": "info",
+    "area": "webui",
+    "msg": "web面板已启动 http://127.0.0.1:18829/"
+  },
+  {
+    "ts": "2026-12-02T14:26:05.661+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: console"
+  },
+  {
+    "ts": "2026-12-02T14:26:05.663+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: coopanion"
+  },
+  {
+    "ts": "2026-12-02T14:26:05.904+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: postcard"
+  },
+  {
+    "ts": "2026-12-02T14:26:05.907+08:00",
+    "level": "info",
+    "area": "core.loop",
+    "msg": "bootstrap:重启恢复"
+  },
+  {
+    "ts": "2026-12-02T14:26:05.908+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已启动"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.170+08:00",
+    "level": "info",
+    "area": "core.bus",
+    "msg": "总线已暂停:事件照常落库,不投递"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.173+08:00",
+    "level": "warn",
+    "area": "boot",
+    "msg": "已接管无法读取或已失效的实例锁"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.178+08:00",
+    "level": "info",
+    "area": "webui",
+    "msg": "web面板已启动 http://127.0.0.1:18829/"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.180+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: console"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.182+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: coopanion"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.428+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: postcard"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.431+08:00",
+    "level": "info",
+    "area": "core.loop",
+    "msg": "bootstrap:重启恢复"
+  },
+  {
+    "ts": "2026-12-02T14:26:47.432+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已启动"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.479+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "收到关机请求(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.483+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "开始关机(WebUI 关机键)"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.484+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 暂停事件投递"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.485+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 等待扩展装卸结束"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.487+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已停止"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.488+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 World"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.489+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Persona"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.490+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Provider 实例"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.491+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 保存 Core 状态"
+  },
+  {
+    "ts": "2026-12-02T14:28:49.492+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "本地关机步骤全部完成"
+  },
+  {
+    "ts": "2026-12-02T14:31:42.430+08:00",
+    "level": "info",
+    "area": "core.bus",
+    "msg": "总线已暂停:事件照常落库,不投递"
+  },
+  {
+    "ts": "2026-12-02T14:31:42.435+08:00",
+    "level": "info",
+    "area": "webui",
+    "msg": "web面板已启动 http://127.0.0.1:18829/"
+  },
+  {
+    "ts": "2026-12-02T14:31:42.437+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: console"
+  },
+  {
+    "ts": "2026-12-02T14:31:42.439+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: coopanion"
+  },
+  {
+    "ts": "2026-12-02T14:31:42.678+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: postcard"
+  },
+  {
+    "ts": "2026-12-02T14:31:42.682+08:00",
+    "level": "info",
+    "area": "core.loop",
+    "msg": "bootstrap:重启恢复"
+  },
+  {
+    "ts": "2026-12-02T14:31:42.683+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已启动"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.779+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "收到关机请求(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.781+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "开始关机(WebUI 关机键)"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.782+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 暂停事件投递"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.783+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 等待扩展装卸结束"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.785+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已停止"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.785+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 World"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.786+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Persona"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.787+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Provider 实例"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.788+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 保存 Core 状态"
+  },
+  {
+    "ts": "2026-12-02T14:32:39.788+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "本地关机步骤全部完成"
+  },
+  {
+    "ts": "2026-12-02T14:32:42.387+08:00",
+    "level": "info",
+    "area": "core.bus",
+    "msg": "总线已暂停:事件照常落库,不投递"
+  },
+  {
+    "ts": "2026-12-02T14:32:42.392+08:00",
+    "level": "info",
+    "area": "webui",
+    "msg": "web面板已启动 http://127.0.0.1:18829/"
+  },
+  {
+    "ts": "2026-12-02T14:32:42.394+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: console"
+  },
+  {
+    "ts": "2026-12-02T14:32:42.396+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: coopanion"
+  },
+  {
+    "ts": "2026-12-02T14:32:42.704+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: postcard"
+  },
+  {
+    "ts": "2026-12-02T14:32:42.708+08:00",
+    "level": "info",
+    "area": "core.loop",
+    "msg": "bootstrap:重启恢复"
+  },
+  {
+    "ts": "2026-12-02T14:32:42.709+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已启动"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.270+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "收到关机请求(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.271+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "开始关机(WebUI 关机键)"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.271+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 暂停事件投递"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.272+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 等待扩展装卸结束"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.273+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已停止"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.273+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 World"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.274+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Persona"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.275+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Provider 实例"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.276+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 保存 Core 状态"
+  },
+  {
+    "ts": "2026-12-02T14:33:46.277+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "本地关机步骤全部完成"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.508+08:00",
+    "level": "info",
+    "area": "webui",
+    "msg": "web面板已启动 http://127.0.0.1:18829/"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.511+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: console"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.513+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: coopanion"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.769+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: postcard"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.773+08:00",
+    "level": "info",
+    "area": "core.loop",
+    "msg": "bootstrap:重启恢复"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.774+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已启动"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.775+08:00",
+    "level": "debug",
+    "area": "core.bus",
+    "msg": "投递一批"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.877+08:00",
+    "level": "debug",
+    "area": "core.loop",
+    "msg": "一轮收束"
+  },
+  {
+    "ts": "2026-12-02T14:40:15.887+08:00",
+    "level": "debug",
+    "area": "core.loop",
+    "msg": "一轮收束"
+  },
+  {
+    "ts": "2026-12-02T14:41:09.634+08:00",
+    "level": "debug",
+    "area": "core.bus",
+    "msg": "投递一批"
+  },
+  {
+    "ts": "2026-12-02T14:41:09.648+08:00",
+    "level": "debug",
+    "area": "core.loop",
+    "msg": "一轮收束"
+  },
+  {
+    "ts": "2026-12-02T14:41:09.660+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "运行已继续(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:41:09.670+08:00",
+    "level": "info",
+    "area": "core.bus",
+    "msg": "总线已暂停:事件照常落库,不投递"
+  },
+  {
+    "ts": "2026-12-02T14:41:09.670+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "运行已暂停(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.021+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "收到关机请求(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.023+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "开始关机(WebUI 关机键)"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.024+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 暂停事件投递"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.025+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 等待扩展装卸结束"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.027+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已停止"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.027+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 World"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.027+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Persona"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.028+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Provider 实例"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.028+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 保存 Core 状态"
+  },
+  {
+    "ts": "2026-12-02T14:41:28.029+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "本地关机步骤全部完成"
+  },
+  {
+    "ts": "2026-12-02T14:41:30.909+08:00",
+    "level": "info",
+    "area": "webui",
+    "msg": "web面板已启动 http://127.0.0.1:18829/"
+  },
+  {
+    "ts": "2026-12-02T14:41:30.912+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: console"
+  },
+  {
+    "ts": "2026-12-02T14:41:30.914+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: coopanion"
+  },
+  {
+    "ts": "2026-12-02T14:41:31.167+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "World 已启动: postcard"
+  },
+  {
+    "ts": "2026-12-02T14:41:31.170+08:00",
+    "level": "info",
+    "area": "core.loop",
+    "msg": "bootstrap:重启恢复"
+  },
+  {
+    "ts": "2026-12-02T14:41:31.172+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已启动"
+  },
+  {
+    "ts": "2026-12-02T14:41:31.173+08:00",
+    "level": "debug",
+    "area": "core.bus",
+    "msg": "投递一批"
+  },
+  {
+    "ts": "2026-12-02T14:41:31.253+08:00",
+    "level": "debug",
+    "area": "core.loop",
+    "msg": "一轮收束"
+  },
+  {
+    "ts": "2026-12-02T14:41:31.264+08:00",
+    "level": "debug",
+    "area": "core.loop",
+    "msg": "一轮收束"
+  },
+  {
+    "ts": "2026-12-02T14:41:50.143+08:00",
+    "level": "debug",
+    "area": "core.bus",
+    "msg": "投递一批"
+  },
+  {
+    "ts": "2026-12-02T14:41:50.154+08:00",
+    "level": "debug",
+    "area": "core.loop",
+    "msg": "一轮收束"
+  },
+  {
+    "ts": "2026-12-02T14:41:50.163+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "运行已继续(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:41:50.175+08:00",
+    "level": "info",
+    "area": "core.bus",
+    "msg": "总线已暂停:事件照常落库,不投递"
+  },
+  {
+    "ts": "2026-12-02T14:41:50.175+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "运行已暂停(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.192+08:00",
+    "level": "warn",
+    "area": "webui",
+    "msg": "收到关机请求(人工操作)"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.193+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "开始关机(WebUI 关机键)"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.194+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 暂停事件投递"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.195+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 等待扩展装卸结束"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.196+08:00",
+    "level": "info",
+    "area": "core",
+    "msg": "core已停止"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.196+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 World"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.197+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Persona"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.197+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 停止 Provider 实例"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.198+08:00",
+    "level": "info",
+    "area": "shutdown",
+    "msg": "关机 ✓ 保存 Core 状态"
+  },
+  {
+    "ts": "2026-12-02T14:42:15.199+08:00",
+    "level": "warn",
+    "area": "shutdown",
+    "msg": "本地关机步骤全部完成"
+  }
+]

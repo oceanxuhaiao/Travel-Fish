@@ -1,0 +1,216 @@
+- navigation "WebUI 导航":
+  - group "控制台":
+    - link "控制台":
+      - /url: "#/live"
+      - generic: 控制台
+  - group "Core":
+    - link "运行诊断":
+      - /url: "#/core"
+      - generic: 运行诊断
+    - link "用量与成本":
+      - /url: "#/usage"
+      - generic: 用量与成本
+    - link "模型供应商":
+      - /url: "#/providers"
+      - generic: 模型供应商
+    - link "Bot 模板":
+      - /url: "#/bots"
+      - generic: Bot 模板
+  - group "系统提示词":
+    - link "系统提示词":
+      - /url: "#/prompts"
+      - generic: 系统提示词
+  - group "Persona & Memory":
+    - link "CoopanionPersona":
+      - /url: "#/provider/persona%3Acormini"
+      - generic "CoopanionPersona"
+    - link "GitMem":
+      - /url: "#/provider/memory%3Acormini"
+      - generic "GitMem"
+  - group "World":
+    - link "World 扩展":
+      - /url: "#/world"
+      - generic: World 扩展
+    - group "World 实例":
+      - link "控制台对话 对话通道 正常 · 无人在线":
+        - /url: "#/provider/world%3Aconsole"
+        - generic "控制台对话"
+        - img "对话通道 正常 · 无人在线"
+      - link "应用通知":
+        - /url: "#/provider/world%3Acoopanion"
+        - generic "应用通知"
+      - link "旅行大肥鱼 生图服务 未启用 · 请先配置生图服务 宿主模型 正常 · 宿主支持PNG看图与写信 旅行与来信 正常 · 等待下一次出发":
+        - /url: "#/provider/world%3Apostcard"
+        - generic "旅行大肥鱼"
+        - img "生图服务 未启用 · 请先配置生图服务"
+        - img "宿主模型 正常 · 宿主支持PNG看图与写信"
+        - img "旅行与来信 正常 · 等待下一次出发"
+- button "继续运行":
+- button "设置":
+- button "关机":
+- banner:
+  - heading "World 扩展" [level=1]
+  - navigation:
+    - button "我的 World":
+      - generic: 我的 World
+    - button "扩展市场":
+      - generic: 扩展市场
+- region "扩展列表":
+  - heading "扩展列表" [level=2]
+  - searchbox "按名字筛选"
+  - combobox:
+    - option "全部状态" [selected]
+    - option "已接入"
+    - option "仅运行"
+    - option "已停用"
+    - option "待生效"
+    - option "加载失败"
+  - button "新建分组"
+  - button "控制台对话":
+    - generic: 控制台对话
+  - article:
+    - heading "控制台对话" [level=3]:
+      - button "控制台对话"
+    - code: console
+    - generic: 已接入
+    - generic "对话通道 · 无人在线":
+      - img "对话通道 正常 · 无人在线"
+      - generic: 对话通道 · 无人在线
+    - button "左栏隐藏":
+    - 'button "删除扩展: 随 Cortico 提供，不能单独删除。" [disabled]':
+    - 'button "对 agent 隐藏: 内置扩展始终开启。" [disabled]':
+    - 'button "停用 World: 内置扩展始终开启。" [disabled]':
+  - button "桌宠":
+    - generic: 桌宠
+  - article:
+    - heading "桌宠" [level=3]:
+      - button "桌宠"
+    - code: desktop-pet
+    - generic: 已停用
+    - 'button "删除扩展: 随 Cortico 提供，不能单独删除。" [disabled]':
+    - button "激活 World":
+  - button "应用通知":
+    - generic: 应用通知
+  - article:
+    - heading "应用通知" [level=3]:
+      - button "应用通知"
+    - code: coopanion
+    - generic: 已接入
+    - button "左栏隐藏":
+    - 'button "删除扩展: 随 Cortico 提供，不能单独删除。" [disabled]':
+    - 'button "对 agent 隐藏: 内置扩展始终开启。" [disabled]':
+    - 'button "停用 World: 内置扩展始终开启。" [disabled]':
+  - button "旅行大肥鱼":
+    - generic: 旅行大肥鱼
+  - article:
+    - heading "旅行大肥鱼" [level=3]:
+      - button "旅行大肥鱼" [active]
+    - code: postcard
+    - generic: 已接入
+    - generic "生图服务 · 请先配置生图服务":
+      - img "生图服务 未启用 · 请先配置生图服务"
+      - generic: 生图服务 · 请先配置生图服务
+    - generic "宿主模型 · 宿主支持PNG看图与写信":
+      - img "宿主模型 正常 · 宿主支持PNG看图与写信"
+      - generic: 宿主模型 · 宿主支持PNG看图与写信
+    - generic "旅行与来信 · 等待下一次出发":
+      - img "旅行与来信 正常 · 等待下一次出发"
+      - generic: 旅行与来信 · 等待下一次出发
+    - button "左栏隐藏":
+    - 'button "删除扩展: 正在本 Bot 中使用，停用后才能删除。" [disabled]':
+    - button "对 agent 隐藏":
+    - button "停用 World":
+- dialog:
+  - generic: 旅行大肥鱼
+  - button "✕ 关闭 (Esc)"
+  - generic: 旅行大肥鱼
+  - generic: cortico-world-postcard@0.8.15
+  - button "已安装":
+  - generic "历史版本"
+  - link "源代码仓库":
+    - /url: https://github.com/oceanxuhaiao/Travel-Fish
+    - generic: 源代码仓库
+  - link "项目主页":
+    - /url: https://github.com/oceanxuhaiao/Travel-Fish#readme
+    - generic: 项目主页
+  - link "问题反馈":
+    - /url: https://github.com/oceanxuhaiao/Travel-Fish/issues
+    - generic: 问题反馈
+  - link "更新日志":
+    - /url: https://github.com/oceanxuhaiao/Travel-Fish/blob/HEAD/CHANGELOG.md
+    - generic: 更新日志
+  - heading "简介" [level=4]
+  - paragraph: 让大肥鱼去远方走走，把想念寄回家：两小时旅行、水彩明信片、桌面邮箱取信与永久收藏。适用于 Coopanion。 扩展反馈QQ群：584685170。
+  - generic: Pal AI World
+  - generic: 游戏
+  - generic: 记忆
+  - generic: 陪伴
+  - generic: 创作
+  - generic: 需要密钥
+  - generic: 实验性
+  - generic: 内部状态
+  - generic: 高消耗
+  - link "标签反馈":
+    - /url: https://github.com/Pal-AI-Lab/cortico-extensions/issues/new?template=1-tags.yml&title=%5B%E6%A0%87%E7%AD%BE%5D+cortico-world-postcard&package=cortico-world-postcard
+  - heading "图片" [level=4]
+  - button "查看第 1 张图片（共 1 张）"
+  - button "上一张" [disabled]:
+  - button "下一张" [disabled]:
+  - heading "信息" [level=4]
+  - table:
+    - row "作者 oceanxuhaiao":
+      - cell "作者"
+      - cell "oceanxuhaiao"
+    - row "已安装版本 0.8.15":
+      - cell "已安装版本"
+      - cell "0.8.15"
+    - row "安装位置 E:\\zcdfy\\postcard-0815-final\\profile\\extensions":
+      - cell "安装位置"
+      - cell "E:\\zcdfy\\postcard-0815-final\\profile\\extensions"
+    - row "最新版本 0.8.15":
+      - cell "最新版本"
+      - cell "0.8.15"
+    - row "许可证 MIT":
+      - cell "许可证"
+      - cell "MIT"
+    - row "发布 —":
+      - cell "发布"
+      - cell "—"
+    - row "体积 —":
+      - cell "体积"
+      - cell "—"
+    - row "维护者 —":
+      - cell "维护者"
+      - cell "—"
+    - row "Node >=22":
+      - cell "Node"
+      - cell ">=22"
+    - row "平台 仅 Windows":
+      - cell "平台"
+      - cell "仅 Windows"
+    - row "依赖 fflate、koffi、pngjs、sharp、undici":
+      - cell "依赖"
+      - cell "fflate、koffi、pngjs、sharp、undici"
+    - row "关键字 cortico-world、cortico":
+      - cell "关键字"
+      - cell "cortico-world、cortico"
+    - row "下载 累计 — · 30 天 1840 · 7 天 197":
+      - cell "下载"
+      - cell "累计 — · 30 天 1840 · 7 天 197"
+    - row "被依赖 0":
+      - cell "被依赖"
+      - cell "0"
+  - complementary:
+    - heading "评论 喜欢 不喜欢 0" [level=4]:
+      - text: 评论
+      - button "喜欢":
+        - generic: "5"
+      - button "不喜欢":
+        - generic: "0"
+      - generic: "0"
+    - textbox "撰写评论，支持 Markdown"
+    - button "登录 GitHub":
+      - text: 登录 GitHub
+    - button "插入文本块":
+    - button "发表"
+    - paragraph: 还没有评论。

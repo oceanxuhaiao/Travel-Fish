@@ -1,0 +1,23 @@
+✔ B01/B02 request cap allows N and blocks N+1 before upstream (73.1321ms)
+✔ B03 process restart preserves committed budget (171.2185ms)
+✔ B04 resume uses the same persisted authorization (153.465ms)
+✔ B05 restarted child shares the same authorization (14.6645ms)
+✔ B06 two profile instances share one total budget (27.9481ms)
+✔ B07 concurrent reservations cannot oversubscribe the remaining slot (15.6799ms)
+✔ B08 HTTP 500 still consumes one upstream request (23.367ms)
+✔ B09 network timeout still consumes one upstream request (10.2427ms)
+✔ B10 input-token reservation blocks before upstream (7.1424ms)
+✔ B11 output-token reservation blocks before upstream (6.067ms)
+✔ B12 actual usage above reservation freezes future requests (10.0451ms)
+✔ B13 corrupt ledger fails closed (1.4968ms)
+✔ B14 reservation write failure prevents upstream (3.9813ms)
+✔ B15 distinct authorization ids keep separate ledgers (28.8418ms)
+✔ B16 public provider endpoint is detected and blocked (4.8012ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 747.545

@@ -1,0 +1,396 @@
+[
+  {
+    "id": "cortico-world-postcard@0.8.15",
+    "name": "cortico-world-postcard",
+    "version": "0.8.15",
+    "size": 13033635,
+    "unpackedSize": 13766301,
+    "shasum": "f57748e432622433d94bc9418017de9229718e27",
+    "integrity": "sha512-aYA5B295gHYVsydlBPqSxniahhpm5vLmaQSr7b23j2y2UJbR2VyI1xE87A6/UY+jYo9BiDuRHikCeNyCUGUMHw==",
+    "filename": "cortico-world-postcard-0.8.15.tgz",
+    "files": [
+      {
+        "path": "CHANGELOG.md",
+        "size": 43257,
+        "mode": 420
+      },
+      {
+        "path": "IMAGE-SERVICES.md",
+        "size": 5964,
+        "mode": 420
+      },
+      {
+        "path": "LICENSE",
+        "size": 1216,
+        "mode": 420
+      },
+      {
+        "path": "LOCAL-IMAGE-API.md",
+        "size": 5318,
+        "mode": 420
+      },
+      {
+        "path": "README.md",
+        "size": 9581,
+        "mode": 420
+      },
+      {
+        "path": "RECOVERY.md",
+        "size": 14267,
+        "mode": 420
+      },
+      {
+        "path": "REFERENCE-REQUIREMENTS.md",
+        "size": 1921,
+        "mode": 420
+      },
+      {
+        "path": "RELEASE_NOTES.md",
+        "size": 2617,
+        "mode": 420
+      },
+      {
+        "path": "UPGRADING.md",
+        "size": 6295,
+        "mode": 420
+      },
+      {
+        "path": "USAGE.md",
+        "size": 8867,
+        "mode": 420
+      },
+      {
+        "path": "assets/branding/logo.png",
+        "size": 2134808,
+        "mode": 420
+      },
+      {
+        "path": "assets/branding/logo.webp",
+        "size": 340136,
+        "mode": 420
+      },
+      {
+        "path": "assets/branding/poster.jpg",
+        "size": 724025,
+        "mode": 420
+      },
+      {
+        "path": "assets/branding/SOURCE.md",
+        "size": 608,
+        "mode": 420
+      },
+      {
+        "path": "assets/characters/crew.png",
+        "size": 954396,
+        "mode": 420
+      },
+      {
+        "path": "assets/characters/maid.png",
+        "size": 830521,
+        "mode": 420
+      },
+      {
+        "path": "assets/characters/SOURCE.md",
+        "size": 1399,
+        "mode": 420
+      },
+      {
+        "path": "assets/characters/winter.png",
+        "size": 907800,
+        "mode": 420
+      },
+      {
+        "path": "assets/STAMP_SOURCE.md",
+        "size": 757,
+        "mode": 420
+      },
+      {
+        "path": "assets/STYLE_SOURCE.md",
+        "size": 260,
+        "mode": 420
+      },
+      {
+        "path": "assets/style-default.png",
+        "size": 2587449,
+        "mode": 420
+      },
+      {
+        "path": "describe.json",
+        "size": 25937,
+        "mode": 420
+      },
+      {
+        "path": "desktop/art/mailbox-closed.png",
+        "size": 2103782,
+        "mode": 420
+      },
+      {
+        "path": "desktop/art/mailbox-open.png",
+        "size": 2165883,
+        "mode": 420
+      },
+      {
+        "path": "desktop/art/SOURCE.md",
+        "size": 828,
+        "mode": 420
+      },
+      {
+        "path": "desktop/layer.cjs",
+        "size": 1757,
+        "mode": 420
+      },
+      {
+        "path": "desktop/layout.cjs",
+        "size": 2824,
+        "mode": 420
+      },
+      {
+        "path": "desktop/mailbox.css",
+        "size": 4195,
+        "mode": 420
+      },
+      {
+        "path": "desktop/mailbox.html",
+        "size": 514,
+        "mode": 420
+      },
+      {
+        "path": "desktop/mailbox.js",
+        "size": 11685,
+        "mode": 420
+      },
+      {
+        "path": "desktop/main.cjs",
+        "size": 14133,
+        "mode": 420
+      },
+      {
+        "path": "desktop/preload.cjs",
+        "size": 222,
+        "mode": 420
+      },
+      {
+        "path": "dist/webui.css",
+        "size": 15437,
+        "mode": 420
+      },
+      {
+        "path": "dist/webui.js",
+        "size": 281851,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 2171,
+        "mode": 420
+      },
+      {
+        "path": "src/characters.ts",
+        "size": 939,
+        "mode": 420
+      },
+      {
+        "path": "src/config.ts",
+        "size": 8165,
+        "mode": 420
+      },
+      {
+        "path": "src/content.ts",
+        "size": 4562,
+        "mode": 420
+      },
+      {
+        "path": "src/cost.ts",
+        "size": 966,
+        "mode": 420
+      },
+      {
+        "path": "src/definition.ts",
+        "size": 4682,
+        "mode": 420
+      },
+      {
+        "path": "src/delivery-recovery.ts",
+        "size": 7466,
+        "mode": 420
+      },
+      {
+        "path": "src/delivery-tier.ts",
+        "size": 9042,
+        "mode": 420
+      },
+      {
+        "path": "src/development-validation.ts",
+        "size": 5565,
+        "mode": 420
+      },
+      {
+        "path": "src/ENV_PROMPT.md",
+        "size": 10101,
+        "mode": 420
+      },
+      {
+        "path": "src/generation.ts",
+        "size": 53135,
+        "mode": 420
+      },
+      {
+        "path": "src/host-model.ts",
+        "size": 20978,
+        "mode": 420
+      },
+      {
+        "path": "src/host-task-observer.ts",
+        "size": 2760,
+        "mode": 420
+      },
+      {
+        "path": "src/image-conversion.ts",
+        "size": 2447,
+        "mode": 420
+      },
+      {
+        "path": "src/image-diagnostics.ts",
+        "size": 5430,
+        "mode": 420
+      },
+      {
+        "path": "src/image-failure.ts",
+        "size": 3429,
+        "mode": 420
+      },
+      {
+        "path": "src/image-protocol.ts",
+        "size": 6655,
+        "mode": 420
+      },
+      {
+        "path": "src/index.ts",
+        "size": 90,
+        "mode": 420
+      },
+      {
+        "path": "src/invitations.ts",
+        "size": 3538,
+        "mode": 420
+      },
+      {
+        "path": "src/journey-types.ts",
+        "size": 2323,
+        "mode": 420
+      },
+      {
+        "path": "src/mailbox-window.ts",
+        "size": 7532,
+        "mode": 420
+      },
+      {
+        "path": "src/mailbox.ts",
+        "size": 3607,
+        "mode": 420
+      },
+      {
+        "path": "src/materials.ts",
+        "size": 2988,
+        "mode": 420
+      },
+      {
+        "path": "src/model-feedback.ts",
+        "size": 4421,
+        "mode": 420
+      },
+      {
+        "path": "src/panel.ts",
+        "size": 7403,
+        "mode": 420
+      },
+      {
+        "path": "src/pickup.ts",
+        "size": 6626,
+        "mode": 420
+      },
+      {
+        "path": "src/readiness.ts",
+        "size": 11826,
+        "mode": 420
+      },
+      {
+        "path": "src/records.ts",
+        "size": 4797,
+        "mode": 420
+      },
+      {
+        "path": "src/recovery-audit.ts",
+        "size": 12108,
+        "mode": 420
+      },
+      {
+        "path": "src/reminiscence.ts",
+        "size": 10922,
+        "mode": 420
+      },
+      {
+        "path": "src/scenes.ts",
+        "size": 13517,
+        "mode": 420
+      },
+      {
+        "path": "src/setup.ts",
+        "size": 8395,
+        "mode": 420
+      },
+      {
+        "path": "src/staged-planning.ts",
+        "size": 15477,
+        "mode": 420
+      },
+      {
+        "path": "src/story-checkpoint.ts",
+        "size": 1475,
+        "mode": 420
+      },
+      {
+        "path": "src/story-failure.ts",
+        "size": 6642,
+        "mode": 420
+      },
+      {
+        "path": "src/story-materials.json",
+        "size": 120053,
+        "mode": 420
+      },
+      {
+        "path": "src/story-quality.ts",
+        "size": 22276,
+        "mode": 420
+      },
+      {
+        "path": "src/story-schema.json",
+        "size": 8364,
+        "mode": 420
+      },
+      {
+        "path": "src/story.ts",
+        "size": 58864,
+        "mode": 420
+      },
+      {
+        "path": "src/travel.ts",
+        "size": 39373,
+        "mode": 420
+      },
+      {
+        "path": "src/visible-state.ts",
+        "size": 6129,
+        "mode": 420
+      },
+      {
+        "path": "src/world.ts",
+        "size": 28552,
+        "mode": 420
+      }
+    ],
+    "entryCount": 76,
+    "bundled": []
+  }
+]

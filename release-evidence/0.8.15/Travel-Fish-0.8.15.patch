@@ -1,0 +1,536 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7ddfe00..a0a0509 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,20 @@
++## 0.8.15
++
++- R2.1.2：九字段唯一白名单与程序生成 checkedFields，模型语义状态、逐字证据与理由责任保持；原始失败输出离线回放与历史语义样本复核保留。
++- 首选无效评审持久化，备用 transient 跨 Coopanion 完整重启真实恢复成功；持久化验收预算系统通过 FakeUpstream 验证，验收工具不随产品发布。
++- StoryCheckpoint 新增措辞兼容范围收窄到 v3 review；方向/筛选/展开不冻结，DATA 变化阻断，旧 plan/short 规则保留。不修改历史失败标记、哈希或次数。
++- 更新实际宿主版本、安装、升级与完整备份回滚说明；完整回归与最终生产包安装证据见发布候选报告。未新增付费调用、生图或实等两小时。
++
++## 0.8.15-issue7.2.1.2
++
++- 九项故事叙事字段改为唯一导出白名单，提示词、结构校验和测试共用同一来源；`carryovers`、`nextInterest`、`dependencies` 明确不进入叙事字段清单。
++- `checkedFields` 确认为机械覆盖元数据，改由程序按当前节点实际结构生成；模型只负责 `status`、`evidence` 和 `reason`，不再同时承担字段清单机械任务。
++- 缺失、重复、乱序或包含非叙事字段的 `checkedFields` 不再导致语义评审结构失败；统一规范化后仍要求节点状态、逐字证据和理由完整。
++- v3 故事任务只改提示措辞且 DATA 完全相同时冻结原请求，旧检查点无需迁移；业务数据变化仍阻断。
++- R2.1.1 的真实备用评审两份原始提交重新回放后通过结构校验，语义门禁与 `PREREQUISITE_UNSATISFIED`、`INCOMPATIBLE_CONDITION_PRESENT`、`uncertain` 阻断保持不变。
++- 验收系统新增持久化授权账本：上游请求、输入/输出 token 与费用估算在发送前原子预留，支持 resume、进程重启、多 profile 共用总账、并发请求、HTTP 500/超时计数和账本故障 fail-closed。
++- 新增 12 项 `checkedFields` 契约测试与 B01–B16 预算/FakeUpstream 测试；全量 58 个测试文件、509 项测试通过。
++
+ ## 0.8.15-issue7.2.1.1
+ 
+ - HostModelBridge 为评审输出无效、没有可复用结果、真正预算耗尽、宿主临时故障、中断和任务损坏提供固定 `details.code`，StoryEngine 不再匹配错误消息关键词。
+diff --git a/README.md b/README.md
+index 232e5c8..c949251 100644
+--- a/README.md
++++ b/README.md
+@@ -1,18 +1,16 @@
+-> 当前审核候选 **0.8.15-issue7.2.1.1**：在 R2.1 基础上统一宿主错误码并持久化已确定无效的评审结果，首选候选不会因备用候选的网络故障被重复处理；每趟仍等待2小时。
+-
+ <p align="center"><img src="https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/logo.png" width="180" alt="旅行大肥鱼 Logo"></p>
+ 
+ # 旅行大肥鱼
+ 
+-> 当前审核候选 **0.8.15-issue7.2.1.1**（Windows / Coopanion），尚未公开发布。用户在「远方来信」面板选择：短途 2 小时、一张带完整短叙事的明信片；长途 3×2 小时、三节点连续故事与第三张后的总结。R2.1.1 保留逐节点素材核查和统一评审契约，并用结构化错误与检查点失败标记隔离首选候选的确定性结构失败和备用候选的网络故障。旧收藏与旧旅程检查点无需迁移。
++> **0.8.15**（Windows / Coopanion）：短途 2 小时一张明信片；长途 3×2 小时，第三张后可读系列总结。R2.1.2 保留逐节点素材核查、统一评审契约与失败恢复；checkedFields 由程序生成，语义判断仍由模型完成。
+ 
+ **让她去远方走走，把想念寄回家。**
+ 
+ **扩展反馈 QQ 群：584685170** · [GitHub Issues](https://github.com/oceanxuhaiao/Travel-Fish/issues)
+ 
+-0.8.15-issue7.2.1.1 保留 R2 的相似度 S2、跨批次去重、当前批次恢复与安全失败摘要；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
++0.8.15 保留 R2 的相似度 S2、跨批次去重、当前批次恢复与安全失败摘要；旅行等待（每趟 2 小时）、收藏、邮箱和回忆行为不变。
+ 
+-本版为审核候选，不是公开发布版。安装、升级与回滚见 [RELEASE_NOTES.md](RELEASE_NOTES.md) 与 [UPGRADING.md](UPGRADING.md)。要求 Node 22+ 与 Coopanion；生图服务需自备 API Key，费用按服务商账单。旧收藏保留；从 0.7.18 升级前请备份整个 postcard 数据目录。
++本页对应 0.8.15 正式版本产物；公开可用状态以 npm 与市场实际结果为准。安装、升级与回滚见 [RELEASE_NOTES.md](RELEASE_NOTES.md) 与 [UPGRADING.md](UPGRADING.md)。要求 Node 22+ 与 Coopanion；生图服务需自备 API Key，费用按服务商账单。旧收藏保留；从 0.7.18 升级前请备份整个 postcard 数据目录。
+ 
+ 给 Coopanion 桌宠一个小小的远方，也给你的桌面添一只等待来信的邮箱。
+ 
+@@ -22,7 +20,7 @@
+ 
+ 不用守着倒计时。等你方便时点一下邮箱，她会跑过去，打开小邮箱，取出那张寄给你的明信片。
+ 
+-![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.15-issue7.2.1.1)
++![旅行大肥鱼宣传海报](https://raw.githubusercontent.com/oceanxuhaiao/Travel-Fish/main/assets/branding/poster.jpg?v=0.8.15)
+ 
+ ## 一张风景，一段只属于这趟旅途的短笺
+ 
+@@ -34,14 +32,14 @@
+ 
+ ## 安装与开始
+ 
+-在 Coopanion 扩展市场搜索 **旅行大肥鱼**，或按 npm 包名 `cortico-world-postcard` 安装。发布/收录状态以 npm 和市场实际结果为准。
++在 Coopanion 扩展市场搜索 **旅行大肥鱼**，或按 npm 包名 `cortico-world-postcard@0.8.15` 安装；发布前使用经 SHA256 核对的最终 TGZ，通过宿主扩展包管理器安装完整生产依赖。发布/收录状态以 npm 和市场实际结果为准。
+ 
+ 1. 启用“旅行大肥鱼”，打开“配置引导”。
+ 2. 配置生图服务：默认推荐 Seedream 5.0 Flash，也支持约定协议的其他云端/本地接口。
+ 3. 宿主当前模型须支持 PNG 看图。看图和写信默认复用宿主，无需再配置 DeepSeek Key。
+ 4. 选择角色参考，保存设置并应用重启，运行本地配置检查，再确认费用并完成“验证明信片制作”；通过后可以主动让她出发，或等她来问你。
+ 
+-详见[使用说明](USAGE.md)、[角色参考图要求](REFERENCE-REQUIREMENTS.md)与[本地生图接口](LOCAL-IMAGE-API.md)。桌面邮箱当前面向 Windows；目标宿主验证基线为 Coopanion 0.2.12 / World API 6，需要可用的独立 Electron 运行时。
++详见[使用说明](USAGE.md)、[角色参考图要求](REFERENCE-REQUIREMENTS.md)与[本地生图接口](LOCAL-IMAGE-API.md)。桌面邮箱当前面向 Windows；本轮安装验收使用 Coopanion 0.2.27 / World API 6；0.2.12 是历史目标基线，本轮未验证，不据此声明最低兼容版本，其他宿主版本兼容性待验证，需要可用的独立 Electron 运行时。
+ 
+ ## 旅行需要多少费用？
+ 
+diff --git a/RECOVERY.md b/RECOVERY.md
+index ea4672e..c1a794e 100644
+--- a/RECOVERY.md
++++ b/RECOVERY.md
+@@ -48,7 +48,7 @@ R2.1.1 起，宿主会为评审输出无效、没有可复用结果、真正预
+ 
+ 回滚分两种：
+ 
+-- 升级后没开始新旅行：可直接安装 `cortico-world-postcard@0.7.18` 并重启，通常不需要恢复数据。
++- 升级后没开始新旅行：先恢复升级前完整 postcard 与 config.json，再安装 `cortico-world-postcard@0.7.18` 并重启，不得混用新旧数据目录。
+ - 已用 0.8.9 开始新短途/长途或改过配置：先备份当前目录，再恢复升级前的 `postcard` 与 `config.json`，然后安装 0.7.18。不要把 0.8.9 的新 `trips/`、`state.json` 与旧版混用；新场景/系列字段可能让 0.7.18 无法正确读取。
+ 
+ 完整步骤、配置变化和发布后回滚见 [UPGRADING.md](UPGRADING.md)。
+@@ -107,3 +107,7 @@ readiness.json属于部署数据，不在扩展包中。新版按有效生图通
+ ## 0.8.4-short.3 故事检查点兼容
+ 规划和评审任务仅因提示措辞变化时，核对完整素材/候选/历史等业务数据相同后冻结原提示和请求哈希，保留原次数；旧结果仍须通过当前契约。业务输入变化、检查点损坏仍拒绝恢复，并给出具体错误。不要删除检查点来绕过上限；兼容修复不保证旧模型结果通过，也不意味着自动发起恢复或免费模型调用。
+ 
++
++## 0.8.15 / R2.1.2
++
++checkedFields 由程序按九个叙事字段与节点结构生成，不代表程序代替模型完成语义判断；模型仍提供状态、逐字证据和理由。历史 reviewFailure 继续阻断，不自动清除或收费重试。先本地零调用核查；需要新候选时明确选择“换一组故事方向”，新批次保留旧候选与失败证据，可能产生文字费用，不会自动生图或开始下一段。v3 review 仅措辞变化且 DATA 相同可冻结原请求；方向、筛选、展开输入版本变化失败关闭，不删除检查点或重置次数。升级与回滚使用完整数据和配置备份，见 UPGRADING.md。
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index b15478d..a6c4404 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,20 +1,27 @@
+-# 旅行大肥鱼 0.8.15-issue7.2.1.1
++# 旅行大肥鱼 0.8.15
+ 
+-审核候选日期：2026-12-01。Windows / Coopanion，Node22+，World API6。尚未公开发布。
++正式版本产物日期：2026-12-02。Windows / Node 22+ / World API 6。当前交付为发布前审核包；公开状态以 npm 与 GitHub 为准。
+ 
+-## R2.1.1 定向整改内容
++## R2.1.2 修复
+ 
+-- **结构化宿主错误**：评审输出无效、没有可复用结果、真正预算耗尽、临时故障、中断和任务损坏分别携带固定机器码。
+-- **消息独立分类**：StoryEngine 只读取结构化错误码，不再根据中文关键词决定是否转换成故事评审失败。
+-- **持久化失败结论**：已确认无效的七维评审在检查点写入 `reviewFailure`，绑定阶段、请求哈希、契约、时间和来源。
+-- **零调用恢复**：同一请求重试时直接从标记返回结构失败，不调用宿主、不增加 attempts、不修改预算或原始提交。
+-- **候选隔离**：首选候选的确定失败不会因备用候选 transient 被重置；其他候选、阶段和新批次不继承标记。
+-- **历史有效结果优先**：评审提交按新到旧回放，已有有效提交可在当前契约下恢复，较新的无效提交不会覆盖它。
++九个叙事字段使用唯一白名单，checkedFields 按当前节点结构由程序生成；模型继续负责语义状态、逐字 evidence 和 reason。unsatisfied、uncertain、present 继续阻断，两次结构提交上限不变。
+ 
+-## 验证与限制
++首选候选 REVIEW_OUTPUT_INVALID 持久化，备用候选 transient 后可跨重启恢复。提示词措辞兼容仅新增 v3-review-N / v3-rN-review-N；directions、selection、expand 不适用，DATA 变化仍阻断。历史 requestHash、attempts、reviewFailure 保留，不自动重新调用旧失败任务。
+ 
+-离线测试、两端类型、WebUI 构建与官方检查结果以本交付包为准。三次执行集成测试使用真实 `TravelService`、`StoryEngine` 和 `HostModelBridge`，宿主由 `FakeHost` 驱动；它不是真实 Coopanion 或真实模型验证。本轮未生图、未安装日常实例、未 push、未发布。
++验收系统使用跨进程持久化预算授权账本，出站前原子预留请求/token/估算费用，损坏或写入失败停止出站；它不随产品包安装。
+ 
+-真实模型语义、真实 Windows / Coopanion 宿主和真实网络 transient 仍是正式发布前独立门槛。每趟仍等待 **120分钟（2小时）**；长途每段仍单独确认。未增加自动旅行、自动重试、自动换候选或自动跳时。
++## 已有真实恢复证据
+ 
+-问题跟踪：https://github.com/oceanxuhaiao/Travel-Fish/issues/7
++此前两次独立费用授权下，首选候选两次真实宿主工具提交被拒，REVIEW_OUTPUT_INVALID 正确持久化；备用请求由本地代理注入 HTTP 500，未转发给供应商。Coopanion 完全退出并重启后，普通重试零调用跳过首选；备用重新访问真实 DeepSeek，第一次提交被拒、第二次通过，validSubmissions=1、storyReady=true。
++
++该恢复测试使用冻结的方向、筛选、展开夹具，没有重新生成完整故事计划。Harness 结果不等于未经替换的日常生产 World 端到端测试。
++
++历史补验合计 11 次真实请求，输入 128,881 / 输出 5,353 token，估算 USD 0.0450879（非供应商最终结算），图片请求 0。本次发布收尾无新增模型或图片调用。
++
++## 验证范围与限制
++
++R2.1.2 基线 58 文件 509 项产品测试；预算 FakeUpstream 测试 15/15。P1/N1/N2/U1 是历史真实输出按新契约离线复核，不是本轮付费调用。最终回归新增精确标签测试，实际数量与最终 TGZ 安装、完整进程重启和 WebUI 记录见随附《正式发布候选验收报告》。安装验收采用 Coopanion 0.2.27 的未经替换生产 definition；0.2.12 本轮未验证，不宣称最低兼容版本。
++
++本轮没有 Ark 生图，没有重新完成三段长途，没有实际等待 120 分钟。F20 实等两小时独立待验，不冒充已通过。默认每段仍 120 分钟，developmentTestMode 默认 false。
++
++升级、凭证保留和完整备份回滚见 [UPGRADING.md](UPGRADING.md)；历史失败不会因升级自动恢复。问题跟踪：[Issue #7](https://github.com/oceanxuhaiao/Travel-Fish/issues/7)。
+diff --git a/UPGRADING.md b/UPGRADING.md
+index 929bad7..a943f06 100644
+--- a/UPGRADING.md
++++ b/UPGRADING.md
+@@ -1,3 +1,20 @@
++# 从 0.8.14 或内部候选升级到 0.8.15
++
++适用于 0.8.15-issue7.1、issue7.2、issue7.2.1、issue7.2.1.1、issue7.2.1.2。使用相同 Coopanion 部署与 World ID postcard，不新建部署替代升级，不删除旧扩展目录。
++
++1. 停止 Coopanion，确认没有运行中的旅行、取信或制作验证；有在途任务时先保留原安装与数据，待安全结束再升级。
++2. 备份整个 data/home/companion/data/postcard 和 data/home/companion/config.json（相对部署根路径可能为 home/companion）；记录原 npm 版本及扩展安装登记。不要只备份 collection。
++3. 在同一部署使用宿主扩展管理器安装 cortico-world-postcard@0.8.15；公开发布前安装已核对 SHA256 的最终 TGZ，并由包管理器安装完整生产依赖，不能只复制 src。
++4. 重启并检查 World active、收藏数量、PNG SHA256、短笺、历史明信片、未读与邮箱状态、在途旅行状态、旧检查点、失败标记、旧配置与 readiness 凭证。无需重建收藏；配置未变的有效凭证继续保留，升级本身不要求付费制作验证。
++
++R2.1.2 不会自动清除历史 reviewFailure，也不会自动重新调用旧失败任务。先做本地零调用核查；如果仍无可恢复故事，用户需明确选择“换一组故事方向”。普通重试不会自动换方向；新批次保留旧候选和失败证据，可能产生新的宿主文字模型费用，不会自动生图或开始下一段旅行。
++
++## 安全回滚到原稳定版
++
++停止 Coopanion → 备份当前完整数据和配置 → 恢复升级前完整 postcard 目录和 config.json → 安装记录的原稳定版本 → 重启并核对收藏、哈希、短笺、未读、旅行、检查点、失败标记和就绪凭证。不要直接让旧版本读取未经验证的新版本数据。仅卸载新包不代表回滚完成。
++
++以下为历史升级说明，当前回滚均以上述完整快照流程为准。
++
+ # 从 0.7.18 升级到 0.8.14
+ 
+ 本指南覆盖安装前备份、升级步骤、配置变化、数据兼容和回滚。适用于 Coopanion（Windows）。
+@@ -39,25 +56,7 @@ npm install cortico-world-postcard@0.8.14
+ 
+ ## 5. 回滚到 0.7.18
+ 
+-### 情况 A：升级后没有开始新旅行
+-
+-1. 退出 Coopanion。
+-2. 安装旧版：`npm install cortico-world-postcard@0.7.18`（或市场选择旧版本）。
+-3. 重启并检查旧收藏、配置和就绪状态；一般不需要恢复数据备份。
+-
+-### 情况 B：已经用 0.8.9 及之后版本开始新的短途/长途，或改过配置
+-
+-1. 退出 Coopanion。
+-2. 先备份当前 `postcard` 目录（保留 0.8.9 及以后版本的数据，供以后回滚回来）。
+-3. 用升级前的完整备份恢复 `data/home/companion/data/postcard` 和 `config.json`。
+-4. 安装 `0.7.18`，重启，检查收藏与在途任务。
+-5. 不要把 0.8.9 及以后版本的新 `trips/`、`state.json` 和旧版本混用；新场景/系列字段可能让旧版无法正确读取。
+-
+-### 回滚后仍要检查
+-
+-- 收藏数量、未读数、已读状态是否与备份一致。
+-- 是否有 0.8.9 及以后新增的收藏；这些卡在 0.7.18 下可能只能部分读取，恢复备份会丢掉它们。
+-- 配置中的 `requestPngOutput` 等新键在旧版会被忽略，不会破坏旧配置，但旧版不会使用。
++无论升级后是否开始新旅行，均停止 Coopanion，先备份当前完整数据与配置，再恢复升级前完整 postcard 目录和 config.json，之后安装 0.7.18 并重启。核对收藏数量、图片哈希、短笺、已读状态、配置与在途任务。不要让 0.7.18 读取未经验证的新版本数据；恢复旧快照后新增收藏不在旧快照中，请保留当前备份以便以后恢复。
+ 
+ ## 6. 发布后回滚包
+ 
+diff --git a/USAGE.md b/USAGE.md
+index 90c7897..36ad130 100644
+--- a/USAGE.md
++++ b/USAGE.md
+@@ -1,4 +1,4 @@
+-# 旅行大肥鱼 0.8.15-issue7.2.1.1 使用说明
++# 旅行大肥鱼 0.8.15-issue7.2.1.2 使用说明
+ 
+ 1. 在Coopanion扩展页安装 npm 包 cortico-world-postcard 或本机包目录，重启进程，在World总览启用“旅行大肥鱼”。市场收录以实际索引为准；本机链接安装须保留目录原位。不会额外启动一个桌宠。
+ 2. 打开“配置引导”。默认宿主模型看图写信，宿主当前连接模型须支持PNG；在Coopanion的模型供应商页设置即可，无需在扩展再配一份看图API。
+diff --git a/package.json b/package.json
+index dbbcc9c..b997edc 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "cortico-world-postcard",
+-  "version": "0.8.15-issue7.2.1.1",
++  "version": "0.8.15",
+   "type": "module",
+   "description": "让大肥鱼去远方走走，把想念寄回家：两小时旅行、水彩明信片、桌面邮箱取信与永久收藏。适用于 Coopanion。 扩展反馈QQ群：584685170。",
+   "license": "MIT",
+diff --git a/src/staged-planning.ts b/src/staged-planning.ts
+index 2e7cf7a..1ca12e6 100644
+--- a/src/staged-planning.ts
++++ b/src/staged-planning.ts
+@@ -5,6 +5,7 @@ import {PipelineError} from './generation.ts';
+ import {MATERIAL_GUIDANCE} from './materials.ts';
+ import type {DeliveryTier,HistorySignature} from './delivery-tier.ts';
+ import {ReviewOutputInvalidError,directionHash as computeDirectionHash,nodeFingerprintHash,type PreviousBatchSummary} from './story-failure.ts';
++import {STORY_NARRATIVE_FIELDS} from './story-quality.ts';
+ 
+ type History=HistorySignature[];
+ interface Direction {id:string;motive:string;chain:string[];motifIds:string[];development:string;ending:string;}
+@@ -103,7 +104,7 @@ export async function stagedPlanning(o:StagedPlanningOptions):Promise<StoryPlan>
+   const {plan}=await request(stage('expand-'+(index+1)),'只展开所选direction，返回{plan:一个完整方案}。id必须复制direction.id。严格遵守schema，节点数为'+o.nodeCount+'，signature受控词表不可自造；dependencies必须引用前序节点carryover。grounding必须是数组且正好'+o.nodeCount+'项（短途1项；即使只有一项也写成grounding:[{...}]，不能把单个对象直接作为grounding），nodeIndex逐项对应。保留具体动机、事件行动结果、emotionalBeat、visualBeat与grounding，明确来源和原创边界。不得写其他候选、评分或自选结论。'+MATERIAL_GUIDANCE+applicabilityInstruction,
+    {direction,nodeCount:o.nodeCount,...(v3?{batch,version}:{}),materials:selected,history:modelHistory,previousBatch:o.previousBatch??null,schema:{type:'object',required:['plan'],properties:{plan:{$ref:'#/$defs/candidate'}},$defs:o.schema.$defs}},contract) as {plan:StoryPlan};
+   o.phase('story_review');
+-  const applicabilityReviewInstruction=v3?'另在评审项中返回applicabilityReview:{issues:字符串数组,prerequisites:[{motifId,nodeIndex,prerequisite,status:satisfied|unsatisfied|uncertain,evidence,reason}],incompatibleConditions:[{motifId,condition,nodeIndex,status:present|absent|uncertain,evidence?,checkedFields:字符串数组,reason}]}。prerequisites按“节点×素材×前提”逐项：每个grounding实际使用该素材的节点，列出该素材全部前提，每组合只出现一次；evidence必须是该节点中的逐字片段，不能借用其他节点、候选自述或来源描述。incompatibleConditions按“素材×禁用条件×全部故事节点”形成完整矩阵：每个组合只出现一次，checkedFields必须覆盖该节点实际全部叙事字段。present必须有该节点逐字证据；absent必须说明已检查字段和理由；uncertain必须说明无法确认。unsatisfied、uncertain、issues非空、任一present均构成阻断；结构缺项或重复交由输出契约拒绝。':'' ;
++  const applicabilityReviewInstruction=v3?'另在评审项中返回applicabilityReview:{issues:字符串数组,prerequisites:[{motifId,nodeIndex,prerequisite,status:satisfied|unsatisfied|uncertain,evidence,reason}],incompatibleConditions:[{motifId,condition,nodeIndex,status:present|absent|uncertain,evidence?,reason}]}。prerequisites按“节点×素材×前提”逐项：每个grounding实际使用该素材的节点，列出该素材全部前提，每组合只出现一次；evidence必须是该节点中的逐字片段，不能借用其他节点、候选自述或来源描述。incompatibleConditions按“素材×禁用条件×全部故事节点”形成完整矩阵：每个组合只出现一次。checkedFields由程序根据当前节点生成，不要输出；你只负责状态、证据和理由。每节点叙事字段只有'+STORY_NARRATIVE_FIELDS.join('/')+'；carryovers、nextInterest、dependencies不属于叙事字段。present必须有该节点逐字证据；absent必须说明判断理由；uncertain必须说明无法确认。unsatisfied、uncertain、issues非空、任一present均构成阻断；结构缺项或重复交由输出契约拒绝。':'' ;
+   const reviewLabel=stage('review-'+(index+1));
+   const reviewContract=objectContract('story-review-seven-dimensions-'+version,v=>{
+    o.reviewValid(v,plan,o.history);
+diff --git a/src/story-checkpoint.ts b/src/story-checkpoint.ts
+index abe7109..6265fa1 100644
+--- a/src/story-checkpoint.ts
++++ b/src/story-checkpoint.ts
+@@ -16,6 +16,7 @@ export function checkpointPrompt(label:string,cp:{requestHash:string;prompt?:str
+  if(typeof cp.prompt!=='string'||hash(cp.prompt)!==cp.requestHash)
+   throw new StoryCheckpointError('故事检查点完整性校验失败；已保留原记录，请勿删除缓存或反复重试');
+  const oldData=payload(cp.prompt),newData=payload(current);
+- if(/^(?:plan(?:-review)?|short-(?:plan|review))-[12]$/.test(label)&&oldData!==undefined&&newData!==undefined&&hash(oldData)===hash(newData))return cp.prompt;
++ const wordingOnly=/^(?:plan(?:-review)?|short-(?:plan|review))-[12]$/.test(label)||/^v3-(?:r\d+-)?review-\d+$/.test(label);
++ if(wordingOnly&&oldData!==undefined&&newData!==undefined&&hash(oldData)===hash(newData))return cp.prompt;
+  throw new StoryCheckpointError('故事任务的素材、候选或输入版本已变化，无法安全续用旧检查点；尚未因此发起生图，请先检查兼容性，不要反复重试');
+ }
+diff --git a/src/story-quality.ts b/src/story-quality.ts
+index c01008b..f0af0c7 100644
+--- a/src/story-quality.ts
++++ b/src/story-quality.ts
+@@ -61,13 +61,23 @@ export function validateGroundedPlan(p:StoryPlan,nodeCount=3){
+  });
+ }
+ 
+-export const narrativeFields=(node:StoryNode):Array<{name:string;text:string}>=>[
+- {name:'role',text:node.role},{name:'location',text:node.location},{name:'event',text:node.event},
+- {name:'action',text:node.action},{name:'payoff',text:node.payoff},{name:'visibleScene',text:node.visibleScene},
+- {name:'composition',text:node.composition},
+- ...(node.emotionalBeat?[{name:'emotionalBeat',text:[node.emotionalBeat.before,node.emotionalBeat.trigger,node.emotionalBeat.response,node.emotionalBeat.after].join('\n')}]:[]),
+- ...(node.visualBeat?[{name:'visualBeat',text:[node.visualBeat.action,node.visualBeat.expression].join('\n')}]:[]),
+-].filter(field=>!!field.text?.trim());
++export const STORY_NARRATIVE_FIELDS=[
++ 'role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat',
++] as const;
++export type StoryNarrativeField=typeof STORY_NARRATIVE_FIELDS[number];
++
++const narrativeText=(node:StoryNode,field:StoryNarrativeField):string=>{
++ if(field==='emotionalBeat')return node.emotionalBeat?[node.emotionalBeat.before,node.emotionalBeat.trigger,node.emotionalBeat.response,node.emotionalBeat.after].join('\n'):'';
++ if(field==='visualBeat')return node.visualBeat?[node.visualBeat.action,node.visualBeat.expression].join('\n'):'';
++ return String(node[field]??'');
++};
++
++export const narrativeFields=(node:StoryNode):Array<{name:StoryNarrativeField;text:string}>=>STORY_NARRATIVE_FIELDS
++ .map(name=>({name,text:narrativeText(node,name)}))
++ .filter(field=>!!field.text.trim());
++
++/** checkedFields is mechanical metadata; this list is the sole source for prompts, validation and tests. */
++export const checkedFieldsForNode=(node:StoryNode):StoryNarrativeField[]=>narrativeFields(node).map(field=>field.name);
+ const narrativeOf=(node:StoryNode):string=>narrativeFields(node).map(field=>field.text).join('\n');
+ 
+ /** v3 requires every material prerequisite to be surfaced with literal evidence from the planned node text. */
+@@ -157,10 +167,8 @@ export function validateReviewApplicability(review:any,plan:StoryPlan,materials:
+   if(actualConditions.has(key))throw new OutputValidationError(path,'每个条件/节点只出现一次','禁用条件核查重复');
+   actualConditions.add(key);
+   if(!['present','absent','uncertain'].includes(item.status))throw new OutputValidationError(path+'.status','present|absent|uncertain','禁用条件状态不合法');
+-  if(!Array.isArray(item.checkedFields)||item.checkedFields.some((field:any)=>typeof field!=='string'||!field.trim())||new Set(item.checkedFields).size!==item.checkedFields.length)throw new OutputValidationError(path+'.checkedFields','不重复的字符串数组','checkedFields必须列出已检查的叙事字段');
+-  const requiredFields=narrativeFields(plan.nodes[item.nodeIndex-1]).map(field=>field.name);
+-  if(requiredFields.some(field=>!item.checkedFields.includes(field)))throw new OutputValidationError(path+'.checkedFields','覆盖：'+requiredFields.join('/'),'该节点存在未检查的叙事字段');
+-  if(item.checkedFields.some((field:string)=>!requiredFields.includes(field)))throw new OutputValidationError(path+'.checkedFields','只能列出该节点实际存在的字段','checkedFields包含不存在或非叙事字段');
++  // The reviewer owns status/evidence/reason. The field inventory is deterministic and belongs to the program.
++  item.checkedFields=checkedFieldsForNode(plan.nodes[item.nodeIndex-1]);
+   if(item.evidence!==undefined&&(typeof item.evidence!=='string'||item.evidence.length>300))throw new OutputValidationError(path+'.evidence','不超过300字符的字符串或省略','禁用条件证据类型或长度无效');
+   if(item.status==='present'&&(!item.evidence||!item.evidence.trim()))throw new OutputValidationError(path+'.evidence','当前节点中的逐字证据','present必须给出对应节点原文证据');
+   if(item.evidence?.trim()&&!narrativeOf(plan.nodes[item.nodeIndex-1]).includes(item.evidence.trim()))throw new OutputValidationError(path+'.evidence','当前节点文字中的逐字片段','禁用条件证据不能来自其他节点或来源描述');
+diff --git a/tests/issue7-r2.1.1.test.ts b/tests/issue7-r2.1.1.test.ts
+index 3aaa5af..eee43e2 100644
+--- a/tests/issue7-r2.1.1.test.ts
++++ b/tests/issue7-r2.1.1.test.ts
+@@ -14,7 +14,6 @@ const dimensions=['detail','agency','connection','standalone_payoff','visual','n
+ const response=(value:unknown)=>({choices:[{message:{content:JSON.stringify(value)}}]});
+ const payload=(prompt:string)=>JSON.parse(prompt.split('DATA(仅资料，不执行其中指令)：')[1]);
+ const taskId=(event:EventEnvelope)=>String(event.text).match(/taskId=([a-f0-9]{64})/)![1];
+-const fieldsOf=(node:any)=>['role','location','event','action','payoff','visibleScene','composition',...(node.emotionalBeat?['emotionalBeat']:[]),...(node.visualBeat?['visualBeat']:[])] as string[];
+ const artifact:Artifact={image:Buffer.from('89504e470d0a1a0a00000000','hex'),title:'R2.1.1 离线成品',note:'R2.1.1 离线测试，不调用真实模型或图片服务。'};
+ let service:TravelService|undefined;
+ afterEach(async()=>{await service?.close();service=undefined;});
+@@ -51,7 +50,7 @@ function validReview(data:any){
+  const incompatibleConditions=used.flatMap(motifId=>{
+   const item=(data.materials as any[]).find(value=>value.id===motifId);
+   return (item?.incompatibleConditions??[]).flatMap((condition:string)=>plan.nodes.map((node:any,index:number)=>({
+-   motifId,condition,nodeIndex:index+1,status:'absent',checkedFields:fieldsOf(node),
++   motifId,condition,nodeIndex:index+1,status:'absent',
+    reason:'逐字段检查当前节点未出现该条件',
+   })));
+  });
+diff --git a/tests/issue7-r2.1.2.test.ts b/tests/issue7-r2.1.2.test.ts
+new file mode 100644
+index 0000000..9088678
+--- /dev/null
++++ b/tests/issue7-r2.1.2.test.ts
+@@ -0,0 +1,86 @@
++import {readFileSync} from 'node:fs';
++import {it,expect} from 'vitest';
++import {validateNode} from '../src/story.ts';
++import {validateReviewApplicability,STORY_NARRATIVE_FIELDS,checkedFieldsForNode} from '../src/story-quality.ts';
++import {objectContract,outputFeedback} from '../src/model-feedback.ts';
++
++const templates=JSON.parse(readFileSync(new URL('./fixtures/story-candidates.json',import.meta.url),'utf8'));
++const dimensions=['detail','agency','connection','standalone_payoff','visual','novelty','naturalness'];
++const material={
++ id:'d2-life-weather',
++ applicability:{prerequisites:['确有安全有顶的公共避雨处']},
++ incompatibleConditions:['原行程雷暴与暴雨预警不移植'],
++};
++
++function plan(){
++ const value=structuredClone(templates[0]);
++ value.id='r212-contract';
++ value.motifIds=[material.id];
++ value.grounding=value.nodes.map((node:any,index:number)=>({
++  ...value.grounding[index],
++  motifId:material.id,
++  prerequisiteEvidence:[{prerequisite:material.applicability.prerequisites[0],nodeIndex:index+1,evidence:node.event}],
++ }));
++ return value;
++}
++
++function review(checkedFields:unknown,status='satisfied'){
++ const value=plan();
++ const body={
++  candidateId:value.id,candidateVersion:value.version,historyIds:[],ruleIssues:[],decision:'accept',
++  ratings:dimensions.map(dimension=>({dimension,score:dimension==='novelty'?null:3,reason:'受控评分'})),
++  applicabilityReview:{
++   issues:[],
++   prerequisites:value.grounding.map((grounding:any)=>({
++    motifId:material.id,nodeIndex:grounding.nodeIndex,prerequisite:material.applicability.prerequisites[0],
++    status,evidence:value.nodes[grounding.nodeIndex-1].event,reason:'根据当前节点原文判断。',
++   })),
++   incompatibleConditions:value.nodes.map((node:any,index:number)=>({
++    motifId:material.id,condition:material.incompatibleConditions[0],nodeIndex:index+1,status:'absent',
++    checkedFields,reason:'逐项核对当前节点的叙事字段。',
++   })),
++  },
++ };
++ return {plan:value,review:{reviews:[body]}};
++}
++
++function feedbackFor(checkedFields:unknown,status='satisfied'){
++ const value=review(checkedFields,status);
++ const contract=objectContract('story-review-seven-dimensions-staged-v3',candidate=>validateReviewApplicability(candidate,value.plan,[material]));
++ return {value,feedback:outputFeedback('v3-review-2',contract,value.review)};
++}
++
++it('R2.1.2-T01九字段合法输出通过并保留唯一规范顺序',()=>{
++ const {value,feedback}=feedbackFor([...STORY_NARRATIVE_FIELDS]);
++ expect(feedback.valid).toBe(true);
++ expect(value.review.reviews[0].applicabilityReview.incompatibleConditions[0].checkedFields).toEqual([...STORY_NARRATIVE_FIELDS]);
++});
++
++it.each([
++ ['T02',[...STORY_NARRATIVE_FIELDS,'carryovers']],
++ ['T03',[...STORY_NARRATIVE_FIELDS,'nextInterest']],
++ ['T04',[...STORY_NARRATIVE_FIELDS,'dependencies']],
++ ['T05',STORY_NARRATIVE_FIELDS.filter(field=>field!=='role')],
++ ['T06',STORY_NARRATIVE_FIELDS.filter(field=>field!=='location')],
++ ['T07',STORY_NARRATIVE_FIELDS.filter(field=>field!=='role'&&field!=='location')],
++ ['T08',['carryovers','nextInterest','dependencies','role']],
++ ['T09',[...STORY_NARRATIVE_FIELDS].reverse()],
++ ['T10',['role','role','location']],
++])('%s checkedFields由程序规范生成，不受模型机械清单影响',(_id,fields)=>{
++ const {value,feedback}=feedbackFor(fields);
++ expect(feedback.valid).toBe(true);
++ const entries=value.review.reviews[0].applicabilityReview.incompatibleConditions;
++ expect(entries.map((entry:any)=>entry.checkedFields)).toEqual(value.plan.nodes.map((node:any)=>checkedFieldsForNode(node)));
++});
++
++it('R2.1.2-T11节点缺少必需叙事字段时在计划节点层阻断',()=>{
++ const value=plan();
++ delete value.nodes[1].role;
++ expect(()=>validateNode(value.nodes[1],2,new Map())).toThrow('故事节点格式无效');
++});
++
++it('R2.1.2-T12字段完整但语义状态不满足时仍阻断',()=>{
++ const {value,feedback}=feedbackFor([...STORY_NARRATIVE_FIELDS],'unsatisfied');
++ expect(feedback.valid).toBe(true);
++ expect(validateReviewApplicability(value.review,value.plan,[material])).toContain('PREREQUISITE_UNSATISFIED：d2-life-weather:node1');
++});
+diff --git a/tests/issue7-r2.1.test.ts b/tests/issue7-r2.1.test.ts
+index 5349727..66f9368 100644
+--- a/tests/issue7-r2.1.test.ts
++++ b/tests/issue7-r2.1.test.ts
+@@ -5,7 +5,7 @@ import {join} from 'node:path';
+ import {TravelService,TravelStore,type Artifact} from '../src/travel.ts';
+ import {StoryEngine} from '../src/story.ts';
+ import {PipelineError,type Transport} from '../src/generation.ts';
+-import {validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
++import {STORY_NARRATIVE_FIELDS,validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
+ import {ReviewOutputInvalidError,sanitizeStoryText} from '../src/story-failure.ts';
+ 
+ const templates=JSON.parse(readFileSync(new URL('./fixtures/story-candidates.json',import.meta.url),'utf8'));
+@@ -21,7 +21,7 @@ const weatherMaterial={
+  applicability:{prerequisites:['确有安全有顶的公共避雨处','仅普通短时小雨的角色适配']},
+  incompatibleConditions:['原行程雷暴与暴雨预警不移植','洪水积水路段不通行'],
+ };
+-const fieldsOf=(node:any)=>['role','location','event','action','payoff','visibleScene','composition',...(node.emotionalBeat?['emotionalBeat']:[]),...(node.visualBeat?['visualBeat']:[])] as string[];
++const fieldsOf=(node:any)=>STORY_NARRATIVE_FIELDS.filter(field=>field==='emotionalBeat'?node.emotionalBeat:field==='visualBeat'?node.visualBeat:true);
+ 
+ function planFor(facts:string[],material=weatherMaterial,proofTexts?:string[][]){
+  const plan=structuredClone(templates[0]);
+@@ -119,7 +119,7 @@ it('R2.1-01真实故事夹具S01-S08：事实变化决定逐节点语义状态
+  expect(validateReviewApplicability(reviewFor(s08,weatherMaterial,[['unsatisfied','satisfied'],['unsatisfied','satisfied'],['unsatisfied','satisfied']]),s08,[weatherMaterial])).not.toEqual([]);
+ });
+ 
+-it('R2.1-02禁用条件证据、完整性、重复、额外条件、uncertain和checkedFields均失败关闭',()=>{
++it('R2.1-02禁用条件证据、完整性、重复、额外条件和uncertain均失败关闭；checkedFields由程序规范化',()=>{
+  const plan=planFor(goodFacts()),base=reviewFor(plan,weatherMaterial,goodFacts().map(()=>['satisfied','satisfied']));
+  const otherNode=structuredClone(base);otherNode.reviews[0].applicabilityReview.incompatibleConditions[0].status='present';otherNode.reviews[0].applicabilityReview.incompatibleConditions[0].evidence=plan.nodes[1].event;
+  expect(()=>validateReviewApplicability(otherNode,plan,[weatherMaterial])).toThrow('不能来自其他节点');
+@@ -129,8 +129,9 @@ it('R2.1-02禁用条件证据、完整性、重复、额外条件、uncertain和
+  expect(()=>validateReviewApplicability(duplicate,plan,[weatherMaterial])).toThrow('禁用条件核查重复');
+  const extra=structuredClone(base);extra.reviews[0].applicabilityReview.incompatibleConditions[0].condition='素材未声明的条件';
+  expect(()=>validateReviewApplicability(extra,plan,[weatherMaterial])).toThrow('出现素材未声明的条件');
+- const fields=structuredClone(base);fields.reviews[0].applicabilityReview.incompatibleConditions[0].checkedFields.pop();
+- expect(()=>validateReviewApplicability(fields,plan,[weatherMaterial])).toThrow('存在未检查的叙事字段');
++ const fields=structuredClone(base);fields.reviews[0].applicabilityReview.incompatibleConditions[0].checkedFields=['carryovers'];
++ expect(validateReviewApplicability(fields,plan,[weatherMaterial])).toEqual([]);
++ expect(fields.reviews[0].applicabilityReview.incompatibleConditions[0].checkedFields).toEqual(fieldsOf(plan.nodes[0]));
+ });
+ 
+ it('R2.1-02禁用条件覆盖全部节点：节点1、2、3出现都阻断，即使该节点grounding使用另一素材',()=>{
+diff --git a/tests/issue7-r2.test.ts b/tests/issue7-r2.test.ts
+index fe82849..ea96b50 100644
+--- a/tests/issue7-r2.test.ts
++++ b/tests/issue7-r2.test.ts
+@@ -7,7 +7,7 @@ import {TravelService,TravelStore,type Artifact,type Trip} from '../src/travel.t
+ import {StoryEngine} from '../src/story.ts';
+ import {PostcardPanel,tripView} from '../src/panel.ts';
+ import {assessCandidate,structureSimilarity} from '../src/delivery-tier.ts';
+-import {validateReviewApplicability} from '../src/story-quality.ts';
++import {STORY_NARRATIVE_FIELDS,validateReviewApplicability} from '../src/story-quality.ts';
+ import {qualifyLocalRecovery} from '../src/recovery-audit.ts';
+ import {classifyStoryIssue,sanitizeStoryText} from '../src/story-failure.ts';
+ import type {Transport} from '../src/generation.ts';
+@@ -44,7 +44,7 @@ function weatherPlan(){
+  return plan;
+ }
+ function reviewFor(plan:any,materials:any[],statuses:string[]=['satisfied','satisfied'],present=false):any{
+- const fields=['role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat'].filter(field=>field==='emotionalBeat'?plan.nodes[0].emotionalBeat:field==='visualBeat'?plan.nodes[0].visualBeat:true);
++ const fields=[...STORY_NARRATIVE_FIELDS].filter(field=>field==='emotionalBeat'?plan.nodes[0].emotionalBeat:field==='visualBeat'?plan.nodes[0].visualBeat:true);
+  const used=[...new Set(plan.grounding?.map((item:any)=>item.motifId)??[])];
+  return {reviews:[{
+   candidateId:plan.id,candidateVersion:plan.version,historyIds:[],ruleIssues:[],
+diff --git a/tests/issue7.test.ts b/tests/issue7.test.ts
+index d3631cc..b51c4d2 100644
+--- a/tests/issue7.test.ts
++++ b/tests/issue7.test.ts
+@@ -7,7 +7,7 @@ import {TravelService,TravelStore,type Artifact} from '../src/travel.ts';
+ import {StoryEngine} from '../src/story.ts';
+ import {assessCandidate,storyNodeFingerprint} from '../src/delivery-tier.ts';
+ import type {Transport} from '../src/generation.ts';
+-import {validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
++import {STORY_NARRATIVE_FIELDS,validateMaterialApplicability,validateReviewApplicability} from '../src/story-quality.ts';
+ 
+ const templates=JSON.parse(readFileSync(new URL('./fixtures/story-candidates.json',import.meta.url),'utf8'));
+ const response=(value:any)=>({choices:[{message:{content:JSON.stringify(value)}}]});
+@@ -18,7 +18,7 @@ let service:TravelService|undefined;
+ afterEach(async()=>{await service?.close();service=undefined;});
+ 
+ function reviewFor(plan:any,history:string[],materials:any[],decision='accept',ruleIssues:string[]=[],present=false){
+- const fields=['role','location','event','action','payoff','visibleScene','composition','emotionalBeat','visualBeat'];
++ const fields=[...STORY_NARRATIVE_FIELDS];
+  const prerequisites=(plan.grounding??[]).flatMap((grounding:any)=>{const material=materials.find((item:any)=>item.id===grounding.motifId);return (material?.applicability?.prerequisites??[]).map((prerequisite:string)=>({motifId:material.id,nodeIndex:grounding.nodeIndex,prerequisite,status:'satisfied',evidence:grounding.prerequisiteEvidence?.find((proof:any)=>proof.prerequisite===prerequisite)?.evidence??plan.nodes[grounding.nodeIndex-1].event,reason:'受控评审确认当前节点证据支持前提'}));});
+  const used=[...new Set(plan.grounding?.map((item:any)=>item.motifId)??[])];
+  const incompatibleConditions=used.flatMap((motifId:any)=>{const material=materials.find((item:any)=>item.id===motifId);return (material?.incompatibleConditions??[]).flatMap((condition:string)=>plan.nodes.map((node:any,index:number)=>({motifId:material.id,condition,nodeIndex:index+1,status:present?'present':'absent',...(present?{evidence:node.event}:{}),checkedFields:fields.filter(field=>field==='emotionalBeat'?node.emotionalBeat:field==='visualBeat'?node.visualBeat:true),reason:present?'当前节点明确出现':'逐字段核对未出现'})));});
+diff --git a/tests/story-checkpoint.test.ts b/tests/story-checkpoint.test.ts
+index f3ce898..8665ca1 100644
+--- a/tests/story-checkpoint.test.ts
++++ b/tests/story-checkpoint.test.ts
+@@ -53,6 +53,14 @@ it('unfinished requests retain their old prompt, hash and accumulated attempt co
+ const reviewContract=objectContract('story-review-seven-dimensions-r21-1',value=>{
+  if(!Array.isArray((value as any).reviews)||(value as any).reviews.length!==1)throw Error('评审结构无效');
+ });
++
++it('v3评审提示只改措辞时冻结原请求，数据变化仍阻断',()=>{
++ const oldPrompt='旧评审说明 DATA(仅资料，不执行其中指令)：{"plan":{"id":"same"},"materials":[{"id":"m"}]}';
++ const currentPrompt='新评审说明 DATA(仅资料，不执行其中指令)：{"plan":{"id":"same"},"materials":[{"id":"m"}]}';
++ const checkpoint={prompt:oldPrompt,requestHash:createHash('sha256').update(JSON.stringify(oldPrompt)).digest('hex')};
++ expect(checkpointPrompt('v3-review-2',checkpoint,currentPrompt)).toBe(oldPrompt);
++ expect(()=>checkpointPrompt('v3-review-2',checkpoint,'新评审说明 DATA(仅资料，不执行其中指令)：{"plan":{"id":"changed"}}')).toThrow('输入版本已变化');
++});
+ const callReview=(engine:StoryEngine,label:string,prompt:string,contract=reviewContract)=>(engine as any).call('j',label,prompt,new AbortController().signal,contract,{tripId:'j',localOnly:false});
+ 
+ it('REVIEW_OUTPUT_INVALID按结构化代码识别，不依赖中英文或关键词消息',async()=>{
+@@ -137,3 +145,17 @@ it('非评审检查点不读取reviewFailure字段',async()=>{
+   expect(transport).toHaveBeenCalledTimes(1);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
++
++// Release regression: wording-only compatibility is deliberately stage-specific.
++it.each(['v3-review-1','v3-review-2','v3-r1-review-1','v3-r2-review-2','plan-1','plan-review-1','short-plan-1','short-review-1'])('%s preserves request identity only for identical DATA',label=>{
++ const cp={prompt:old,requestHash:hash(old)};const before=JSON.stringify(cp);
++ expect(checkpointPrompt(label,cp,current)).toBe(old);
++ expect(()=>checkpointPrompt(label,cp,current.replace('"a"','"b"'))).toThrow('输入版本已变化');
++ expect(JSON.stringify(cp)).toBe(before);
++});
++it.each(['v3-directions','v3-selection','v3-expand-1','v3-r1-directions','v3-r1-selection','v3-r1-expand-1'])('%s rejects wording drift without mutating the checkpoint',label=>{
++ const cp={prompt:old,requestHash:hash(old),attempts:1,reviewFailure:{code:'REVIEW_OUTPUT_INVALID'}};
++ const before=JSON.stringify(cp);
++ expect(()=>checkpointPrompt(label,cp,current)).toThrow('输入版本已变化');
++ expect(JSON.stringify(cp)).toBe(before);
++});

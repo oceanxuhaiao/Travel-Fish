@@ -1,0 +1,10 @@
+UPGRADING.md:1:# 从 0.8.14 或内部候选升级到 0.8.15
+UPGRADING.md:18:# 从 0.7.18 升级到 0.8.14
+UPGRADING.md:31:## 2. 安装 0.8.14
+UPGRADING.md:34:npm install cortico-world-postcard@0.8.14
+UPGRADING.md:98:## 从 0.8.13 升级到 0.8.14
+CHANGELOG.md:8:## 0.8.15-issue7.2.1.2
+CHANGELOG.md:58:## 0.8.14
+CHANGELOG.md:150:- 离线候选，尚未公开发布：R1 通过官方 outputTap 识别明确关联的输出截断/过滤/调用失败，保存投递、读取和终态进度，不自动恢复。
+README.md:42:详见[使用说明](USAGE.md)、[角色参考图要求](REFERENCE-REQUIREMENTS.md)与[本地生图接口](LOCAL-IMAGE-API.md)。桌面邮箱当前面向 Windows；本轮安装验收使用 Coopanion 0.2.27 / World API 6；0.2.12 是历史目标基线，本轮未验证，不据此声明最低兼容版本，其他宿主版本兼容性待验证，需要可用的独立 Electron 运行时。
+RELEASE_NOTES.md:23:R2.1.2 基线 58 文件 509 项产品测试；预算 FakeUpstream 测试 15/15。P1/N1/N2/U1 是历史真实输出按新契约离线复核，不是本轮付费调用。最终回归新增精确标签测试，实际数量与最终 TGZ 安装、完整进程重启和 WebUI 记录见随附《正式发布候选验收报告》。安装验收采用 Coopanion 0.2.27 的未经替换生产 definition；0.2.12 本轮未验证，不宣称最低兼容版本。
